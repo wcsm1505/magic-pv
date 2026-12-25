@@ -33,7 +33,14 @@ html = swap(html, '<style>\n', '<style>\n' + (FONTS / 'fonts.css').read_text() +
 html = swap(html, '</style>', '@media(display-mode:standalone){html,body{height:100vh}}\n</style>')
 html = swap(html, '    <claude-share></claude-share>\n', '')
 html = re.sub(r'<meta name="claude:search"[^>]*>\n', '', html)
-html = swap(html, '</body>', "<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>\n</body>")
+html = swap(html, '</body>', '''<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Une nouvelle version vient d'être installée au lancement : on l'affiche tout de suite (la partie est enregistrée).
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000) location.reload(); });
+}
+</script>
+</body>''')
 (SITE / 'index.html').write_text(html)
 
 (SITE / 'manifest.webmanifest').write_text(json.dumps({
