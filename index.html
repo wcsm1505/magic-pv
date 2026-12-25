@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compteur PV Magic</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magic PV">
+<meta name="theme-color" content="#14110f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face {
+  font-family: 'Grenze';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/grenze.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Grenze';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/grenze.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Grenze';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/grenze.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/grenze-gotisch.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root{color-scheme:dark;--ink:#fff;--bg:#14110f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.2 Grenze,Georgia,serif;font-variant-numeric:lining-nums;overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+#table{height:100%;display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(0,1fr) 48px minmax(0,1fr);
+  padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+#bar{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr)}
+#bar button{display:grid;place-items:center;border-radius:12px}
+#bar button:active{background:#ffffff22}
+#bar button:disabled{opacity:.3}
+#bar svg{width:27px;height:27px}
+#bar #draw svg{width:44px;height:44px;stroke:none}
+#bar #draw.roll svg{animation:roll .45s linear infinite}
+@keyframes roll{to{transform:rotate(1turn)}}
+
+/* Le panneau est un conteneur : cqw/cqh donnent ses dimensions au contenu tourné. */
+.panel{position:relative;overflow:hidden;border-radius:20px;container-type:size;background:var(--c)}
+.wide{grid-column:1/-1}
+.turn{position:absolute;left:50%;top:50%;width:100cqw;height:100cqh;transform:translate(-50%,-50%) rotate(var(--a));container-type:size}
+.side .turn{width:100cqh;height:100cqw}
+.scene{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+.out .scene{filter:saturate(.12) brightness(.42)}
+.frame{position:absolute;inset:0;border-radius:20px;pointer-events:none;
+  box-shadow:inset 0 0 0 3px #0b0807,inset 0 0 0 5px var(--l),inset 0 0 0 6px #0b0807aa,inset 0 0 46px #000a}
+.low .frame::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 60px 8px #ff1f1f;animation:pulse 1.1s ease-in-out infinite}
+.out .frame::after{display:none}
+.panel.lit .frame{box-shadow:inset 0 0 0 5px #ffe08a,inset 0 0 70px #ffd25acc}
+@keyframes pulse{0%,100%{opacity:.15}40%{opacity:.8}}
+/* Particules d'ambiance : seulement transform et opacity, peu coûteux sur téléphone. */
+.mote{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:var(--r,50%);background:var(--l);opacity:0;
+  animation:drift var(--d) linear var(--w) infinite}
+.out .mote{display:none}
+@keyframes drift{0%{opacity:0;transform:none}20%{opacity:.9}70%{opacity:.6}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(200deg)}}
+.cracks{position:absolute;inset:0;width:100%;height:100%;stroke:#fff;stroke-width:1.6;opacity:0}
+.out .cracks{opacity:.5}
+.zone{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;padding:0 18px}
+.zone.minus{left:0}.zone.plus{right:0;justify-content:flex-end}
+.zone.down{background:#ffffff1f}
+.zone svg{width:30px;height:30px;stroke-width:3;filter:drop-shadow(0 1px 3px #000)}
+.life{position:absolute;inset:0 0 16px;display:grid;place-items:center;pointer-events:none;font-weight:800;
+  font-size:min(56cqh,36cqw);line-height:1;text-shadow:0 .03em 0 #000,0 0 .16em #000c,0 0 .4em #0009;font-variant-numeric:lining-nums tabular-nums}
+.status{position:absolute;top:12px;left:0;right:0;text-align:center;pointer-events:none;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000,0 0 10px #000}
+.status.up,.status.down{font-size:30px;line-height:.9}
+.status.up{color:#c9ffb4}.status.down{color:#ffc3a8}
+.status.first{color:#ffe08a}
+.open{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);height:44px;padding:0 16px;border-radius:22px;
+  background:#0a0605b3;box-shadow:inset 0 0 0 1.5px var(--l);display:flex;align-items:center;gap:7px;font-size:19px}
+.open svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.open svg+span+svg{margin-left:8px}
+
+.counters{position:absolute;inset:0;padding:6px 10px 10px;background:#0c0807d9;display:flex;flex-direction:column;gap:6px}
+.counters header{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:700;padding-left:6px}
+.counters header button{width:44px;height:44px;display:grid;place-items:center}
+.counters header svg{width:22px;height:22px}
+.cells{flex:1;min-height:0;grid-auto-rows:minmax(0,64px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cell{height:100%;overflow:hidden;border-radius:12px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;background:var(--c)}
+.cell button{height:100%;display:grid;place-items:center}
+.cell button:active{background:#ffffff22}
+.cell svg{width:20px;height:20px}
+.cell small{display:block;font-size:14px;line-height:1.1;white-space:nowrap}
+.cell b{font-size:20px;line-height:1.1}
+[hidden]{display:none!important}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+@media(prefers-reduced-motion:reduce){.mote{display:none}.low .frame::after{animation:none;opacity:.5}#bar #draw.roll svg{animation:none}}
+
+dialog{width:min(420px,calc(100% - 32px));border:2px solid #d9a441;border-radius:20px;padding:22px;background:#2a2421;color:#fff}
+dialog::backdrop{background:#000a}
+dialog h1{margin:0 0 16px;font:700 42px/1 'Grenze Gotisch',Grenze,serif}
+fieldset{border:0;padding:0;margin:0 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+legend{padding:0 0 6px}
+fieldset label{position:relative}
+fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+fieldset span{display:grid;place-items:center;min-height:52px;border-radius:12px;background:#ffffff1a;text-align:center}
+fieldset input:checked+span{background:#fff;color:#14110f}
+fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
+.go{width:100%;height:52px;border-radius:12px;background:#b83833;font-weight:700;font-size:20px}
+.back{width:100%;height:44px;margin-top:6px}
+.help{margin:12px 0 0;font-size:16px;line-height:1.35;color:#ffffffc7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(display-mode:standalone){html,body{height:100vh}}
+</style>
+</head>
+<body>
+<main id="table"></main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="sr" id="say" aria-live="polite"></div>
+<dialog id="setup" aria-labelledby="setup-title">
+  <form id="setup-form">
+    <h1 id="setup-title">Nouvelle partie</h1>
+    <fieldset><legend>Format</legend>
+      <label><input type="radio" name="format" id="f-standard" value="standard"><span>Classique<br>20 PV</span></label>
+      <label><input type="radio" name="format" id="f-commander" value="commander"><span>Commander<br>40 PV</span></label>
+    </fieldset>
+    <fieldset><legend>Joueurs</legend>
+      <label><input type="radio" name="count" id="n-2" value="2"><span>2</span></label>
+      <label><input type="radio" name="count" id="n-3" value="3"><span>3</span></label>
+      <label><input type="radio" name="count" id="n-4" value="4"><span>4</span></label>
+    </fieldset>
+    <button class="go">Commencer la partie</button>
+    <button class="back" type="button" id="cancel">Annuler</button>
+    <p class="help">Toucher un panneau change les PV de 1, un appui long de 10.</p>
+  </form>
+</dialog>
+<script>
+{
+const START = {standard: 20, commander: 40};
+const POISON = 10, COMMANDER = 21, HISTORY = 200, KEY = 'magic-pv';
+const COLORS = ['#b83833', '#2961ad', '#297a4d', '#73479e'];
+const icon = (d, box = 24) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"><path d="${d}"/></svg>`;
+const MINUS = icon('M5 12h14'), PLUS = icon('M5 12h14M12 5v14'), CLOSE = icon('M6 6l12 12M18 6L6 18');
+const DROP = icon('M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z');
+const SHIELD = icon('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z');
+const D20 = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <path fill="#8e2622" d="M24 2l19 11v22L24 46 5 35V13z"/><path fill="#e8604a" d="M24 2L12 31 5 13z"/><path fill="#d14a3a" d="M24 2l19 11-7 18z"/>
+  <path fill="#ff8d6b" d="M24 9L12 31h24z"/><path fill="#a8322a" d="M12 31h24L24 46z"/><path fill="#701b1a" d="M5 13l7 18-7 4zM43 13l-7 18 7 4z"/>
+  <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#2a0807">20</text></svg>`;
+
+/* ---------- Décors (400 × 280), un par joueur ---------- */
+// Hasard reproductible : un décor garde la même forme à chaque affichage.
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const many = (n, f) => Array.from({length: n}, (_, k) => f(k)).join('');
+const lin = (id, ...stops) => `<linearGradient id="${id}" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const glow = (id, c) => `<radialGradient id="${id}"><stop stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+const swell = (y, h, w, shift, fill, foam) => {
+  let d = `M${-w - shift} ${y}`;
+  for (let x = -w - shift; x < 400; x += w) d += `q${w * .3} ${-h * .1} ${w * .55} ${-h}q${w * .08} ${h * .9} ${w * .45} ${h}`;
+  return `<path fill="${fill}" d="${d}V280H${-w - shift}z"/><path fill="none" stroke="${foam}" stroke-width="2.5" d="${d}"/>`;
+};
+
+function volcano() {
+  const r = seeded(11);
+  return `<defs>${lin('v1', [0, '#23070f'], [.5, '#9c2418'], [1, '#ff9a3c'])}${glow('v2', '#ffb84d')}${lin('v3', [0, '#6b1d18'], [1, '#2a0b10'])}</defs>
+  <path fill="url(#v1)" d="M0 0h400v280H0z"/><circle cx="201" cy="50" r="150" fill="url(#v2)" opacity=".75"/>
+  <g fill="#3a0f18">${many(9, k => `<circle cx="${205 + k * 17 + r() * 10}" cy="${36 - k * 5 + r() * 9}" r="${13 + k * 3.4}"/>`)}</g>
+  <g fill="#6d1f1f">${many(8, k => `<circle cx="${200 + k * 17 + r() * 8}" cy="${31 - k * 5 + r() * 8}" r="${8 + k * 2.6}"/>`)}</g>
+  <path fill="#8a2a1c" d="M0 196l34-34 22 14 34-44 30 38 26-14 44 60 60-10 40-52 28 26 34-46 26 40 22-14v120H0z"/>
+  <path fill="url(#v3)" d="M48 280C120 214 158 126 176 50q25 9 50 0c18 76 58 164 128 230z"/>
+  <path fill="#1c070c" opacity=".6" d="M208 54q10-1 18-4c18 76 58 164 128 230H262C236 200 214 130 208 54z"/>
+  <ellipse cx="201" cy="51" rx="25" ry="6" fill="#ffe28a"/>
+  <g fill="none" stroke-linecap="round"><g stroke="#ff5a1c" stroke-width="10"><path d="M188 54c-6 44 14 66-4 108s-40 62-52 120"/><path d="M214 54c6 50-4 78 22 122s44 66 48 106"/><path d="M184 162c16 30 24 60 18 120"/></g>
+  <g stroke="#ffd86b" stroke-width="3.5"><path d="M188 54c-6 44 14 66-4 108s-40 62-52 120"/><path d="M214 54c6 50-4 78 22 122s44 66 48 106"/><path d="M184 162c16 30 24 60 18 120"/></g></g>
+  <path fill="#ff6a22" d="M0 262q60-14 120-4t120-2 160 2v22H0z"/><path fill="#ffc452" d="M60 270q70-10 130-2t130-2v8H60z"/>
+  <path fill="#12050a" d="M0 280V170l18 14 14-30 24 48 18-10 22 50 26 38zM400 280V158l-16 26-20-22-16 48-24-6-14 44-30 32z"/>
+  <path fill="none" stroke="#ff8a3a" stroke-width="2" d="M32 154l24 48 18-10 22 50 26 38M364 162l-16 48-24-6-14 44-30 32"/>`;
+}
+function ocean() {
+  const crest = [[8,84,15],[28,64,16],[50,48,17],[74,37,17],[98,33,16],[121,37,15],[140,48,14],[153,63,12],[158,80,10],[154,94,8],[146,103,6]];
+  return `<defs>${lin('o1', [0, '#061634'], [.45, '#1a5590'], [.8, '#8ed3df'])}${lin('o2', [0, '#46b1d6'], [.45, '#1c6ea9'], [1, '#08264f'])}${glow('o3', '#fff3c4')}</defs>
+  <path fill="url(#o1)" d="M0 0h400v280H0z"/><circle cx="300" cy="66" r="90" fill="url(#o3)" opacity=".7"/><circle cx="300" cy="66" r="25" fill="#fff6d6"/>
+  <g fill="#0b2c57" opacity=".7"><path d="M170 34q20-16 44-4 14-14 36-2 24-4 34 12H160z"/><path d="M320 112q14-12 30-3 16-10 28 2 18-2 22 10h-92z"/></g>
+  ${swell(178, 10, 60, 10, '#2f86b8', '#a9e3ea')}
+  <g transform="translate(290 176) rotate(-7) scale(.84)"><path fill="#3a1d17" d="M-38 0h78l-12 22h-52z"/><path fill="#6e3a26" d="M-38 0h78l-3 6h-72z"/><path stroke="#24110e" stroke-width="3" d="M-12 0v-62M16 0v-50"/>
+    <path fill="#f6ead0" d="M-14-58q-24 16-20 48h20zM14-46q-18 12-15 36h15z"/><path fill="#d8c39c" d="M-9-58q26 18 20 48h-20zM19-46q22 14 17 36H19z"/><path fill="#d8402f" d="M-12-62l16-6-16-5z"/></g>
+  <path fill="url(#o2)" d="M0 280V88C26 48 74 26 112 34c40 8 56 46 36 68 4-22-22-30-38-12-26 30 4 88 74 104 70 18 140-4 216 14v72z"/>
+  <g fill="none" stroke="#8edcea" stroke-width="3" opacity=".6"><path d="M14 112c18-32 50-54 86-52M10 150c10-32 32-60 66-68M22 196c-2-40 14-76 42-92M58 226c-16-36-12-74 8-100M104 236c-26-24-36-58-28-90"/></g>
+  <g fill="#bfeaf2">${crest.map(([x, y, s]) => `<circle cx="${x + 2}" cy="${y + 4}" r="${s}"/>`).join('')}</g>
+  <g fill="#fff">${crest.map(([x, y, s]) => `<circle cx="${x}" cy="${y - 2}" r="${s * .82}"/>`).join('')}<circle cx="176" cy="60" r="3.5"/><circle cx="186" cy="78" r="2.5"/><circle cx="170" cy="112" r="3"/><circle cx="150" cy="24" r="3"/><circle cx="60" cy="18" r="3"/></g>
+  ${swell(232, 20, 96, 30, '#125089', '#d5f3f7')}${swell(262, 18, 120, 70, '#082a57', '#7cc4dc')}`;
+}
+function forest() {
+  const r = seeded(5);
+  const trunk = (x, w, c) => `<path fill="${c}" d="M${x - w} 280q${w * .7} -40 ${w * .6} -120T${x - w * .3} -5h${w * .7}q${-w * .1} 90 ${w * .1} 170t${w * .8} 115z"/>`;
+  const fern = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"><path d="M0 0Q-6-34-34-46M0 0Q-2-44-10-62M0 0Q6-36 32-50M0 0Q-14-20-44-20M0 0Q14-22 44-24"/></g>`;
+  const leaves = (y, spread, size, c, n) => `<g fill="${c}">${many(n, k => `<circle cx="${k * 400 / (n - 1)}" cy="${y + r() * spread}" r="${size + r() * 14}"/>`)}</g>`;
+  const shroom = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#f3e6c8" d="M-5 0q3-14 0-22H6q-2 10 1 22z"/><path fill="#d8402f" d="M-20-20q2-22 20-22t21 22q-20 6-41 0z"/><g fill="#fff"><circle cx="-7" cy="-29" r="3"/><circle cx="5" cy="-34" r="3.4"/><circle cx="12" cy="-25" r="2.4"/></g></g>`;
+  return `<defs>${lin('f1', [0, '#1c6a45'], [.6, '#5fa650'], [1, '#1d5b3a'])}${glow('f2', '#f2f59a')}${lin('f3', [0, '#07211a'], [1, '#123c28'])}</defs>
+  <path fill="url(#f1)" d="M0 0h400v280H0z"/><circle cx="215" cy="110" r="170" fill="url(#f2)" opacity=".8"/>
+  ${[86, 138, 176, 250, 292, 330].map((x, k) => trunk(x, 9 + k % 3 * 3, '#4f9a56')).join('')}
+  <g fill="#fdffc8" opacity=".26"><path d="M250-10h34L150 280H70zM310-10h22L262 280h-52zM205-10h16L60 280H20z"/></g>
+  ${[112, 268, 312].map(x => trunk(x, 17, '#26704a')).join('')}
+  <path fill="#1f6a41" d="M0 226q70-24 150-8t130-8 120 6v64H0z"/>
+  ${leaves(4, 18, 20, '#1d6140', 15)}
+  ${trunk(40, 40, 'url(#f3)')}${trunk(366, 44, 'url(#f3)')}
+  <g fill="none" stroke="#6fbd62" stroke-width="2.5" opacity=".8"><path d="M58-5q-4 90 4 170t30 115M344-5q4 60-2 130t-28 155"/></g>
+  <path fill="none" stroke="#0b2a1f" stroke-width="13" stroke-linecap="round" d="M52 92q34-6 52-40M352 104q-34-10-46-48"/>
+  ${leaves(-6, 16, 22, '#0b2f22', 14)}
+  <path fill="#0c3424" d="M0 256q90-20 190-4t210-6v34H0z"/>
+  ${fern(120, 268, .9, '#2f8a4c')}${fern(286, 270, 1, '#2f8a4c')}${fern(70, 282, 1.1, '#174f34')}${fern(338, 284, 1.2, '#174f34')}
+  ${shroom(152, 270, .9)}${shroom(176, 276, .6)}${shroom(254, 274, .75)}`;
+}
+function castle() {
+  const r = seeded(23);
+  const tower = (x, y, w) => `<path fill="#150a2b" d="M${x} 280V${y}h${w}v${280 - y}z"/><path fill="#2a1650" d="M${x} 280V${y}h${w * .35}v${280 - y}z"/>
+    <path fill="#150a2b" d="M${x - 5} ${y + 2}h${w + 10}v-9h-${w + 10}z"/><path fill="#3f1f72" d="M${x - 6} ${y - 7}L${x + w / 2} ${y - 7 - w * 1.7}L${x + w + 6} ${y - 7}z"/><path fill="#241045" d="M${x + w * .45} ${y - 7}L${x + w / 2} ${y - 7 - w * 1.7}L${x + w + 6} ${y - 7}z"/>`;
+  const light = (x, y) => `<path fill="#ffd76a" d="M${x} ${y}v-8q3.5-7 7 0v8z"/>`;
+  const bat = (x, y, s) => `<path fill="#120824" transform="translate(${x} ${y}) scale(${s})" d="M0 0q-3-5-5-1-10-12-24-7 8 3 8 10 7-4 11 3 5-5 10 2 5-7 10-2 4-7 11-3 0-7 8-10-14-5-24 7-2-4-5 1z"/>`;
+  return `<defs>${lin('c1', [0, '#0d0624'], [.5, '#43237c'], [.9, '#c06fbd'])}${glow('c2', '#e9d4ff')}</defs>
+  <path fill="url(#c1)" d="M0 0h400v280H0z"/>
+  <g fill="#fff">${many(38, () => `<circle cx="${(r() * 400).toFixed(1)}" cy="${(r() * 130).toFixed(1)}" r="${(.5 + r() * 1.2).toFixed(1)}"/>`)}</g>
+  <circle cx="312" cy="78" r="105" fill="url(#c2)" opacity=".65"/><circle cx="312" cy="78" r="42" fill="#f4e8ff"/>
+  <g fill="#d9c2ee"><circle cx="298" cy="66" r="9"/><circle cx="326" cy="90" r="12"/><circle cx="322" cy="58" r="5"/><circle cx="300" cy="96" r="5"/></g>
+  <path fill="#7a43a5" d="M0 214q50-40 100-20t90-14 90 10 120-30v120H0z"/>
+  <g fill="#e2a6dc" opacity=".28"><ellipse cx="250" cy="208" rx="150" ry="12"/><ellipse cx="90" cy="222" rx="140" ry="10"/></g>
+  <path fill="#4a2380" d="M0 246q80-50 160-26t120 2 120-16v74H0z"/>
+  <path fill="#150a2b" d="M20 280V168h112v112z"/><path fill="#2a1650" d="M20 168h112v8H20z"/><path fill="#150a2b" d="M20 168v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h12v8z"/>
+  ${tower(4, 128, 28)}${tower(54, 88, 34)}${tower(112, 142, 24)}
+  ${light(66, 118)}${light(66, 146)}${light(14, 156)}${light(120, 170)}${light(42, 200)}${light(94, 200)}
+  <path fill="#0c0519" d="M62 280v-32q10-16 20 0v32z"/>
+  <g fill="none" stroke="#0e0620" stroke-linecap="round"><path stroke-width="13" d="M352 280c-6-40 10-56 4-96"/><path stroke-width="6" d="M356 214q-8-26-36-32M355 192q0-28 22-46M356 226q18-20 38-20"/><path stroke-width="3" d="M334 190q-6-16-22-18M370 158q-6-14-2-26M372 154q12-2 20-14M380 210q8-10 18-26M326 184q-10 4-16 12"/></g>
+  <path fill="#0e0620" d="M0 268q70-22 160-8t240-10v30H0z"/>
+  <g fill="#c79ae6" opacity=".22"><ellipse cx="180" cy="262" rx="130" ry="8"/><ellipse cx="320" cy="250" rx="90" ry="7"/></g>
+  <g fill="#0e0620"><path d="M196 264v-16q7-10 14 0v16zM226 268v-10h-5v-5h5v-7h5v7h5v5h-5v10z"/></g>
+  ${bat(236, 40, .8)}${bat(262, 62, .55)}${bat(206, 28, .5)}${bat(366, 46, .7)}`;
+}
+const SCENES = [volcano, ocean, forest, castle];
+const LIGHT = ['#ffb05a', '#8fe0f0', '#d9f07a', '#d8aaff'];
+// Particules projetées : [couleurs, forme].
+const DEBRIS = [
+  [['#ffd86b', '#ff7a2a', '#ff3d1c'], 'dot'], [['#fff', '#a9e8f5', '#46b1d6'], 'dot'],
+  [['#d9f07a', '#5fc25a', '#e8b84a'], 'leaf'], [['#fff', '#d8aaff', '#8f4fe0'], 'shard'],
+];
+const motes = i => {
+  const r = seeded(i * 97 + 3);
+  return many(7, () => {
+    const s = i === 2 ? 5 : 3 + r() * 4;
+    return `<i class="mote" style="--x:${8 + r() * 84}%;--y:${i === 1 ? 55 + r() * 35 : 35 + r() * 55}%;--s:${s}px;--d:${6 + r() * 6}s;--w:${-r() * 12}s;--dx:${(r() - .5) * 60}px;--dy:${-40 - r() * 70}px"></i>`;
+  });
+};
+// Fissures affichées sur le panneau d'un joueur éliminé.
+const CRACKS = (() => {
+  const r = seeded(71), rays = [];
+  for (let k = 0; k < 11; k++) {
+    const a = k / 11 * 2 * Math.PI + r() * .3, pts = [];
+    for (let d = 10; d < 270; d += 30 + r() * 26) { const b = a + (r() - .5) * .28; pts.push([200 + Math.cos(b) * d, 140 + Math.sin(b) * d].map(Math.round)); }
+    rays.push(pts);
+  }
+  const line = p => 'M' + p.map(q => q.join(' ')).join('L');
+  const links = rays.flatMap((p, k) => { const q = rays[(k + 1) % rays.length]; return [1, 3].filter(n => p[n] && q[n] && r() > .3).map(n => line([p[n], q[n]])); });
+  return `<svg class="cracks" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${rays.map(line).join('') + links.join('')}"/></svg>`;
+})();
+// Place des panneaux : [angle, pleine largeur ?], dans l'ordre des joueurs.
+const LAYOUT = {
+  2: [[180, 1], [0, 1]],
+  3: [[90, 0], [-90, 0], [0, 1]],
+  4: [[90, 0], [-90, 0], [90, 0], [-90, 0]],
+};
+
+/* ---------- Règles ---------- */
+const newGame = (format, count) => ({
+  format, first: null,
+  players: Array.from({length: count}, () => ({life: START[format], poison: 0, cmd: Array(count).fill(0)})),
+});
+const loss = p =>
+  p.life <= 0 ? 'Éliminé' :
+  p.poison >= POISON ? 'Éliminé : poison' :
+  p.cmd.some(d => d >= COMMANDER) ? 'Éliminé : commandant' : '';
+const isGame = g => !!g && g.format in START && Array.isArray(g.players) && g.players.length in LAYOUT &&
+  g.players.every(p => Number.isInteger(p.life) && Number.isInteger(p.poison) &&
+    Array.isArray(p.cmd) && p.cmd.length === g.players.length && p.cmd.every(Number.isInteger));
+
+/* ---------- État ---------- */
+let sound = true;
+try { sound = localStorage.getItem('magic-pv-son') !== 'off'; } catch {}
+const $ = id => document.getElementById(id);
+const table = $('table'), setup = $('setup'), form = $('setup-form');
+let game = newGame('standard', 2), past = [], open = [], recent = [], timers = [], rolling = 0;
+
+// Point de passage unique des modifications : mémorise l'état précédent.
+function update(change) {
+  const next = structuredClone(game);
+  const replaced = change(next) || next;
+  if (JSON.stringify(replaced) === JSON.stringify(game)) return;
+  past.push(game);
+  if (past.length > HISTORY) past.shift();
+  const before = game;
+  show(replaced);
+  react(before, game);
+}
+function undo() {
+  if (!past.length) return;
+  play('undo');
+  show(past.pop());
+}
+// Choisit le son et l'effet visuel en comparant l'état avant et après.
+function react(a, b) {
+  if (a.format !== b.format || a.players.length !== b.players.length) return;
+  b.players.forEach((p, i) => {
+    const o = a.players[i], total = q => q.cmd.reduce((s, d) => s + d, 0);
+    const life = p.life - o.life, poison = p.poison - o.poison, cmd = total(p) - total(o);
+    if (!life && !poison) return;
+    if (loss(p) && !loss(o)) { play('death'); effect(i, 'death'); }
+    else if (poison < 0 || cmd < 0) play('tick');
+    else if (poison) { play('poison'); effect(i, 'poison'); }
+    else if (cmd) { play('clang'); effect(i, 'clang'); }
+    else if (life < 0) { play('hit', i, -life); effect(i, 'hit', -life); }
+    else { play('heal', i, life); effect(i, 'heal', life); }
+  });
+}
+
+function show(next) {
+  const rebuild = next.format !== game.format || next.players.length !== game.players.length;
+  if (!rebuild) next.players.forEach((p, i) => track(i, p.life - game.players[i].life));
+  game = next;
+  try { localStorage.setItem(KEY, JSON.stringify(game)); } catch {}
+  window.claude?.hot?.snapshot?.(() => ({game, past}));
+  rebuild ? build() : paint();
+}
+// Somme des variations récentes, effacée après 1,5 s sans changement.
+function track(i, delta) {
+  if (!delta) return;
+  recent[i] = (recent[i] || 0) + delta;
+  clearTimeout(timers[i]);
+  timers[i] = setTimeout(() => {
+    recent[i] = 0;
+    $('say').textContent = `Joueur ${i + 1} : ${game.players[i].life} points de vie`;
+    paint();
+  }, 1500);
+}
+const changeLife = (i, n) => update(g => { g.players[i].life += n; });
+function changeCounter(i, from, n) {
+  update(g => {
+    const p = g.players[i];
+    if (from === 'poison') { p.poison = Math.max(0, p.poison + n); return; }
+    // Les blessures de commandant font aussi baisser les PV.
+    const old = p.cmd[from];
+    p.cmd[from] = Math.max(0, old + n);
+    p.life -= p.cmd[from] - old;
+  });
+}
+
+/* ---------- Affichage ---------- */
+const cell = (i, from, name, color) => `<div class="cell" style="--c:${color}">
+  <button data-i="${i}" data-from="${from}" data-n="-1" aria-label="Diminuer ${name}">${MINUS}</button>
+  <div><small>${name}</small><b id="c-${i}-${from}"></b></div>
+  <button data-i="${i}" data-from="${from}" data-n="1" aria-label="Augmenter ${name}">${PLUS}</button></div>`;
+
+const soundIcon = () => icon('M4 9v6h4l5 4V5L8 9z' + (sound ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12' : 'M17 9.5l5 5M22 9.5l-5 5'));
+
+function build() {
+  timers.forEach(clearTimeout);
+  open = []; recent = []; timers = []; rolling++;
+  const commander = game.format === 'commander';
+  const panels = game.players.map((_, i) => {
+    const [angle, wide] = LAYOUT[game.players.length][i];
+    const cells = game.players.map((_, j) => commander && j !== i ? cell(i, j, `Cmdt J${j + 1}`, COLORS[j]) : '').join('');
+    return `<section class="panel ${wide ? 'wide' : 'side'}" id="p-${i}" style="--c:${COLORS[i]};--l:${LIGHT[i]};--a:${angle}deg" aria-label="Joueur ${i + 1}">
+      <div class="turn">
+        <svg class="scene" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[i]()}</svg>
+        ${motes(i)}${CRACKS}<div class="frame"></div>
+        <div id="main-${i}">
+          <button class="zone minus" data-i="${i}" data-life="-1" aria-label="Retirer un PV au joueur ${i + 1}">${MINUS}</button>
+          <button class="zone plus" data-i="${i}" data-life="1" aria-label="Ajouter un PV au joueur ${i + 1}">${PLUS}</button>
+          <div class="life" id="life-${i}"></div>
+          <div class="status" id="status-${i}"></div>
+          <button class="open" data-toggle="${i}" aria-label="Marqueurs du joueur ${i + 1}">${DROP}<span id="poison-${i}"></span>${commander ? `${SHIELD}<span id="cmd-${i}"></span>` : ''}</button>
+        </div>
+        <div class="counters" id="counters-${i}">
+          <header><span id="mini-${i}"></span><button data-toggle="${i}" aria-label="Fermer les marqueurs">${CLOSE}</button></header>
+          <div class="cells">${cell(i, 'poison', 'Poison', '#0006')}${cells}</div>
+        </div>
+      </div></section>`;
+  });
+  const bar = `<nav id="bar" aria-label="Partie">
+    <button id="undo" aria-label="Annuler la dernière action">${icon('M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3')}</button>
+    <button id="draw" aria-label="Tirer au sort le premier joueur">${D20}</button>
+    <button id="sound" aria-label="Sons">${soundIcon()}</button>
+    <button id="new" aria-label="Nouvelle partie">${icon('M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5')}</button></nav>`;
+  panels.splice(game.players.length === 2 ? 1 : 2, 0, bar);
+  table.innerHTML = panels.join('');
+  paint();
+}
+
+function paint() {
+  game.players.forEach((p, i) => {
+    const out = loss(p), delta = recent[i];
+    $(`p-${i}`).classList.toggle('out', !!out);
+    $(`p-${i}`).classList.toggle('low', !out && p.life <= 5);
+    $(`main-${i}`).hidden = !!open[i];
+    $(`counters-${i}`).hidden = !open[i];
+    $(`life-${i}`).textContent = p.life;
+    $(`mini-${i}`).textContent = `${p.life} PV`;
+    $(`status-${i}`).textContent = delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) :
+      out || (game.first === i ? 'Commence la partie' : '');
+    $(`status-${i}`).className = 'status ' + (delta ? (delta > 0 ? 'up' : 'down') : !out && game.first === i ? 'first' : '');
+    $(`poison-${i}`).textContent = p.poison;
+    $(`c-${i}-poison`).textContent = `${p.poison}/${POISON}`;
+    if (game.format === 'commander') {
+      $(`cmd-${i}`).textContent = Math.max(...p.cmd);
+      p.cmd.forEach((d, j) => { if (j !== i) $(`c-${i}-${j}`).textContent = `${d}/${COMMANDER}`; });
+    }
+  });
+  $('undo').disabled = !past.length;
+  $('sound').setAttribute('aria-pressed', sound);
+}
+
+/* ---------- Sons : synthèse Web Audio, aucun fichier ---------- */
+let ac = null, bus = null, noise = null;
+// Safari n'autorise le son qu'après un geste, et le suspend quand on quitte la page.
+function audio() {
+  if (!sound) return null;
+  try {
+    if (!ac) {
+      // « ambient » : ne coupe pas la musique en cours et respecte le mode silencieux.
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const limiter = ac.createDynamicsCompressor();
+      bus = ac.createGain();
+      bus.gain.value = 1.3;
+      bus.connect(limiter).connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let k = 0; k < data.length; k++) data[k] = Math.random() * 2 - 1;
+    }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    return ac;
+  } catch { return null; }
+}
+// Enveloppe : montée rapide jusqu'au volume v, puis décroissance exponentielle sur d secondes.
+function envelope(source, {t = 0, d = .2, v = .3, a = .004}, filter) {
+  const g = ac.createGain(), at = ac.currentTime + t;
+  g.gain.setValueAtTime(.0001, at);
+  g.gain.exponentialRampToValueAtTime(v, at + a);
+  g.gain.exponentialRampToValueAtTime(.0001, at + a + d);
+  (filter ? source.connect(filter) : source).connect(g).connect(bus);
+  source.start(at);
+  source.stop(at + a + d + .02);
+}
+// Note dont la fréquence glisse de f à to.
+function tone(f, to, o) {
+  const osc = ac.createOscillator(), at = ac.currentTime + (o.t || 0);
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(f, at);
+  osc.frequency.exponentialRampToValueAtTime(to, at + (o.d || .2));
+  envelope(osc, o);
+}
+// Bruit blanc filtré autour d'une fréquence qui glisse de f à to.
+function hiss(f, to, o) {
+  const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), at = ac.currentTime + (o.t || 0);
+  src.buffer = noise; src.loop = true;
+  filter.type = o.type || 'bandpass'; filter.Q.value = o.q || 1;
+  filter.frequency.setValueAtTime(f, at);
+  filter.frequency.exponentialRampToValueAtTime(to, at + (o.d || .2));
+  envelope(src, o, filter);
+}
+const bell = (f, o) => { tone(f, f, o); tone(f * 2.76, f * 2.76, {...o, v: o.v * .35, d: o.d * .5}); };
+const ROOTS = [392, 440, 523.25, 587.33]; // une hauteur par joueur
+const SOUNDS = {
+  tick() { tone(1100, 600, {d: .07, v: .5, type: 'triangle'}); },
+  hit(i, n) {
+    const big = n >= 10;
+    hiss(5200, 700, {d: big ? .22 : .1, v: big ? .55 : .35, q: .8});
+    tone(big ? 190 : 230, big ? 34 : 60, {d: big ? .55 : .18, v: big ? .95 : .7, t: .02});
+    tone(ROOTS[i] / 2, ROOTS[i] / 3, {d: .12, v: .16, type: 'sawtooth'});
+  },
+  heal(i, n) {
+    const notes = n >= 10 ? [1, 1.25, 1.5, 2, 2.5] : [1, 1.5];
+    notes.forEach((m, k) => bell(ROOTS[i] * m, {t: k * .07, d: n >= 10 ? .7 : .35, v: .24}));
+  },
+  poison() { [0, .09, .16, .27].forEach((t, k) => tone(170 + k * 60, 520 + k * 130, {t, d: .09, v: .4})); hiss(500, 1400, {d: .35, v: .1, q: 4}); },
+  clang() {
+    [523, 1187, 1741, 2489, 3301].forEach((f, k) => tone(f, f * .985, {d: .75 - k * .11, v: .2 - k * .03, type: 'triangle'}));
+    hiss(7000, 3000, {d: .07, v: .45}); tone(170, 55, {d: .22, v: .6});
+  },
+  undo() { hiss(500, 3800, {d: .2, v: .4, q: 2.5, a: .09}); },
+  lands() { [392, 523.25, 659.25, 783.99].forEach((f, k) => { tone(f, f, {t: k * .08, d: k > 2 ? .8 : .25, v: .16, type: 'sawtooth'}); bell(f * 2, {t: k * .08, d: .6, v: .12}); }); },
+  start() { [98, 146.83, 196, 293.66].forEach((f, k) => tone(f, f, {t: k * .05, d: 1.3, v: .24, a: .05, type: 'triangle'})); hiss(300, 6000, {d: .5, v: .22, q: .7, a: .25}); bell(587.33, {t: .4, d: 1, v: .2}); },
+  death() {
+    hiss(9000, 1800, {d: .5, v: .6, type: 'highpass'});
+    tone(150, 28, {d: 1.2, v: 1});
+    [220, 261.63, 311.13].forEach(f => tone(f, f * .48, {t: .05, d: 1.3, v: .13, type: 'sawtooth'}));
+    [2100, 3300, 2700, 4100].forEach((f, k) => tone(f, f * .97, {t: .08 + k * .07, d: .2, v: .1, type: 'triangle'}));
+  },
+};
+function play(name, ...args) {
+  if (!audio()) return;
+  try { SOUNDS[name](...args); } catch {}
+}
+
+/* ---------- Effets visuels ---------- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fx = $('fx'), pen = fx.getContext('2d');
+let bits = [], frame = 0, last = 0;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function effect(i, kind, n = 1) {
+  if (calm.matches) return;
+  const box = $(`p-${i}`).getBoundingClientRect();
+  const angle = LAYOUT[game.players.length][i][0] * Math.PI / 180;
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const size = Math.min(box.width, box.height), big = n >= 10;
+  // Repère du joueur : (0, -1) est « vers le haut » de son point de vue.
+  const turn = (u, v) => [u * Math.cos(angle) - v * Math.sin(angle), u * Math.sin(angle) + v * Math.cos(angle)];
+  const add = (u, v, du, dv, o) => {
+    const [px, py] = turn(u, v), [vx, vy] = turn(du, dv), [gx, gy] = turn(0, o.g || 0);
+    bits.push({x: x + px, y: y + py, vx, vy, gx, gy, age: 0, max: .7, r: 4, spin: (Math.random() - .5) * 12, a: Math.random() * 6, ...o});
+  };
+  const burst = (count, speed, o) => {
+    for (let k = 0; k < count; k++) {
+      const a = Math.random() * 2 * Math.PI, s = speed * (.35 + Math.random() * .65);
+      add(0, 0, Math.cos(a) * s, Math.sin(a) * s, {...o(), max: .45 + Math.random() * .5});
+    }
+  };
+  const [colors, shape] = DEBRIS[i];
+  const debris = () => ({color: pick(colors), shape, r: 3 + Math.random() * 5, g: 420});
+  const slash = (shift, delay) => add(0, 0, 0, 0, {shape: 'slash', color: '#fff', max: .28, age: -delay, r: size * .62, a: angle - .75 + shift.tilt, off: shift.off});
+
+  if (kind === 'hit') {
+    if (big) [-1, 0, 1].forEach((k, d) => slash({tilt: 0, off: k * size * .17}, d * .05));
+    else slash({tilt: Math.random() * .5 - .25 + (Math.random() < .5 ? 1.5 : 0), off: 0}, 0);
+    burst(big ? 46 : 14, big ? 420 : 260, debris);
+  }
+  if (kind === 'heal') for (let k = 0; k < (big ? 34 : 11); k++)
+    add((Math.random() - .5) * size * 1.1, size * (.1 + Math.random() * .3), 0, -90 - Math.random() * 150,
+      {shape: Math.random() < .5 ? 'plus' : 'dot', color: pick(['#fff', '#d6ffb8', '#ffe88a']), r: 3 + Math.random() * 5, max: .6 + Math.random() * .6, a: angle, spin: 0});
+  if (kind === 'poison') for (let k = 0; k < 16; k++)
+    add((Math.random() - .5) * size, size * .35, (Math.random() - .5) * 30, -80 - Math.random() * 150,
+      {shape: 'bubble', color: pick(['#b6ff3d', '#6fe03a', '#e4ff9a']), r: 4 + Math.random() * 8, max: .6 + Math.random() * .6});
+  if (kind === 'clang') { slash({tilt: 0, off: 0}, 0); slash({tilt: 1.5, off: 0}, .06); burst(22, 460, () => ({shape: 'spark', color: pick(['#fff', '#ffe08a', '#ffb02e']), r: 2.5, g: 300})); }
+  if (kind === 'first') burst(40, 330, () => ({shape: pick(['spark', 'dot']), color: pick(['#fff', '#ffe08a', '#ffc12e']), r: 3, g: 160}));
+  if (kind === 'death') { burst(60, 520, () => ({shape: 'shard', color: pick(['#fff', '#cfd6e6', ...colors]), r: 4 + Math.random() * 9, g: 700})); }
+  bits = bits.slice(-320);
+
+  const hard = kind === 'death' || (kind === 'hit' && big);
+  if (hard || kind === 'clang') {
+    const s = hard ? 9 : 5;
+    $(`p-${i}`).animate([0, -s, s * .8, -s * .6, s * .3, 0].map((d, k) => ({transform: `translate(${d}px,${k % 2 ? d * .5 : -d * .5}px)`})), {duration: hard ? 380 : 240});
+  }
+  $(`life-${i}`).animate([{transform: `scale(${kind === 'heal' || kind === 'first' ? (big ? 1.4 : 1.18) : big ? .7 : .86})`}, {transform: 'none'}], {duration: big ? 420 : 240, easing: 'cubic-bezier(.2,1.6,.4,1)'});
+  if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); }
+}
+
+// La boucle ne tourne que tant qu'il reste des particules.
+function draw(now) {
+  const dt = Math.min(.04, (now - last) / 1000), scale = Math.min(2, devicePixelRatio || 1);
+  last = now;
+  const w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale);
+  if (fx.width !== w || fx.height !== h) { fx.width = w; fx.height = h; }
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(0, 0, w, h);
+  bits = bits.filter(b => (b.age += dt) < b.max);
+  for (const b of bits) {
+    if (b.age < 0) continue;
+    b.vx += b.gx * dt; b.vy += b.gy * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.spin * dt * (b.shape === 'slash' ? 0 : 1);
+    const p = b.age / b.max;
+    pen.setTransform(scale, 0, 0, scale, b.x * scale, b.y * scale);
+    pen.globalAlpha = Math.min(1, (1 - p) * 1.8);
+    pen.fillStyle = pen.strokeStyle = b.color;
+    pen.beginPath();
+    if (b.shape === 'spark') { pen.lineWidth = b.r; pen.lineCap = 'round'; pen.moveTo(0, 0); pen.lineTo(-b.vx * .045, -b.vy * .045); pen.stroke(); continue; }
+    pen.rotate(b.a);
+    if (b.shape === 'slash') {
+      // Croissant effilé dont la pointe avance avec p.
+      const from = -b.r + 2 * b.r * Math.max(0, p * 1.5 - .5), to = -b.r + 2 * b.r * Math.min(1, p * 2.4), mid = (from + to) / 2;
+      pen.moveTo(from, b.off); pen.quadraticCurveTo(mid, b.off - 26, to, b.off); pen.quadraticCurveTo(mid, b.off - 8, from, b.off);
+    }
+    else if (b.shape === 'plus') { const k = b.r; pen.rect(-k, -k / 3, 2 * k, k / 1.5); pen.rect(-k / 3, -k, k / 1.5, 2 * k); }
+    else if (b.shape === 'leaf') { pen.moveTo(-b.r * 1.6, 0); pen.quadraticCurveTo(0, -b.r * 1.3, b.r * 1.6, 0); pen.quadraticCurveTo(0, b.r * 1.3, -b.r * 1.6, 0); }
+    else if (b.shape === 'shard') { pen.moveTo(-b.r, b.r * .5); pen.lineTo(b.r * .2, -b.r); pen.lineTo(b.r, b.r * .7); }
+    else pen.arc(0, 0, b.r, 0, 7);
+    if (b.shape === 'bubble') { pen.lineWidth = 2; pen.stroke(); pen.globalAlpha *= .35; }
+    pen.fill();
+  }
+  frame = bits.length ? requestAnimationFrame(draw) : 0;
+  if (!frame) { pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, w, h); }
+}
+
+// Tirage : le cadre lumineux saute de joueur en joueur en ralentissant jusqu'au gagnant.
+function drawFirst() {
+  const n = game.players.length, first = Math.floor(Math.random() * n), turnId = ++rolling;
+  const steps = calm.matches ? 0 : n * Math.ceil(9 / n) + first;
+  const light = k => game.players.forEach((_, i) => $(`p-${i}`).classList.toggle('lit', i === k));
+  $('draw').classList.add('roll');
+  const step = k => {
+    if (turnId !== rolling) return; // nouvelle partie ou nouveau tirage entre-temps
+    if (k < steps) { light(k % n); play('tick'); setTimeout(step, 55 + 190 * (k / steps) ** 2, k + 1); return; }
+    light(first);
+    $('draw').classList.remove('roll');
+    update(g => { g.first = first; });
+    play('lands');
+    effect(first, 'first');
+    $('say').textContent = `Le joueur ${first + 1} commence`;
+    setTimeout(() => { if (turnId === rolling) light(-1); }, 1100);
+  };
+  step(0);
+}
+
+/* ---------- Gestes ---------- */
+for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, audio, true);
+// Un appui suivi par doigt : plusieurs joueurs peuvent toucher l'écran en même temps.
+const presses = new Map();
+table.addEventListener('pointerdown', e => {
+  const zone = e.target.closest('[data-life]');
+  if (!zone || e.button) return;
+  const i = +zone.dataset.i, sign = +zone.dataset.life;
+  const press = {zone, long: false};
+  press.timer = setTimeout(() => { press.long = true; changeLife(i, 10 * sign); }, 400);
+  presses.set(e.pointerId, press);
+  zone.classList.add('down');
+});
+function release(e, valid) {
+  const press = presses.get(e.pointerId);
+  if (!press) return;
+  presses.delete(e.pointerId);
+  clearTimeout(press.timer);
+  press.zone.classList.remove('down');
+  if (valid && !press.long && press.zone.isConnected) changeLife(+press.zone.dataset.i, +press.zone.dataset.life);
+}
+addEventListener('pointerup', e => release(e, true));
+addEventListener('pointercancel', e => release(e, false));
+addEventListener('contextmenu', e => e.preventDefault());
+
+table.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  // detail === 0 : clavier ou lecteur d'écran, sans évènement pointeur.
+  if (b.dataset.life) { if (!e.detail) changeLife(+b.dataset.i, +b.dataset.life); }
+  else if (b.dataset.toggle) { play('tick'); open[b.dataset.toggle] = !open[b.dataset.toggle]; paint(); }
+  else if (b.dataset.from) changeCounter(+b.dataset.i, b.dataset.from, +b.dataset.n);
+  else if (b.id === 'undo') undo();
+  else if (b.id === 'draw') drawFirst();
+  else if (b.id === 'sound') {
+    sound = !sound;
+    try { localStorage.setItem('magic-pv-son', sound ? 'on' : 'off'); } catch {}
+    b.innerHTML = soundIcon();
+    play('heal', 0, 1);
+    paint();
+  }
+  else if (b.id === 'new') {
+    form.elements.format.value = game.format;
+    form.elements.count.value = game.players.length;
+    setup.showModal();
+  }
+});
+$('cancel').addEventListener('click', () => setup.close());
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const next = newGame(form.elements.format.value, +form.elements.count.value);
+  setup.close();
+  update(() => next);
+  play('start');
+  build(); // même format : ferme aussi les marqueurs et efface les variations
+});
+
+/* ---------- Écran allumé (si le navigateur l'autorise) ---------- */
+let lock = null;
+async function keepAwake() {
+  if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+  try { lock = await navigator.wakeLock.request('screen'); } catch {}
+}
+addEventListener('pointerup', keepAwake);
+document.addEventListener('visibilitychange', keepAwake);
+
+/* ---------- Démarrage ---------- */
+function start(data) {
+  let saved = data?.game;
+  if (!saved) try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (isGame(saved)) game = saved;
+  if (Array.isArray(data?.past)) past = data.past.filter(isGame);
+  build();
+}
+build();
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
