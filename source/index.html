@@ -543,6 +543,8 @@ const bell = (f, o) => { tone(f, f, o); tone(f * 2.76, f * 2.76, {...o, v: o.v *
 const ROOTS = [392, 440, 523.25, 587.33]; // une hauteur par joueur
 const SOUNDS = {
   tick() { tone(1100, 600, {d: .07, v: .5, type: 'triangle'}); },
+  // Assez court pour rester net quand les sauts ne sont espacés que de 37 ms.
+  peg() { tone(1700, 1000, {d: .05, v: 1.1, a: .002}); hiss(4500, 2500, {d: .02, v: .8, a: .001}); },
   hit(n) {
     const big = n >= 10;
     tone(big ? 300 : 360, 42, {d: big ? .5 : .17, v: 1, dirty: true});
@@ -581,7 +583,8 @@ function play(name, ...args) {
   try { SOUNDS[name](...args); } catch {}
 }
 
-// Roulette : le cadre passe de joueur en joueur, avec un son quand il s'arrête sur celui qui commence.
+// Roulette : le cadre passe de joueur en joueur, avec un « tac » à chaque saut et un son quand
+// il s'arrête sur celui qui commence.
 // La vitesse décroît exponentiellement, v(t) = v0·exp(-t/TAU). Le nombre de sauts faits à l'instant t
 // est donc x(t) = total·(1 - exp(-t/TAU)), d'où l'instant du saut k : t = -TAU·ln(1 - k/total).
 // Pendant la rotation, seul un cadre fin clignote : une grande surface serait dangereuse pour les épileptiques.
@@ -598,6 +601,7 @@ function drawFirst() {
   const step = k => {
     if (id !== spin) return; // nouvelle partie ou nouveau tirage entre-temps
     light(around[k % n]);
+    if (!still) play('peg');
     if (k < steps) { setTimeout(step, begin - TAU * Math.log(1 - (k + 1) / total) - performance.now(), k + 1); return; }
     chosen = first;
     $(`p-${first}`).classList.add('pick');

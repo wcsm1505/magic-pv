@@ -1,4 +1,4 @@
-const CACHE = 'magic-pv-9f4973eac1';
+const CACHE = 'magic-pv-085c6b3c8c';
 const FILES = ["./", "fonts/grenze-gotisch.woff2", "fonts/grenze.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   self.skipWaiting();
