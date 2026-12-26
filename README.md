@@ -6,7 +6,7 @@ Compteur de points de vie pour Magic: The Gathering, de 1 à 4 joueurs, en Class
 
 ## Accueil du mage
 
-À l'ouverture, un mage demande à voix haute le nombre de joueurs, puis le nom et le terrain de chacun, et comprend les réponses parlées. Dire « non » corrige la réponse précédente ; chaque question a aussi ses boutons. La reconnaissance tourne dans le téléphone : aucun son n'est envoyé. Le premier accueil télécharge 52 Mo (`voix/vosk.js` et `voix/fr.tar.gz`), gardés ensuite sur l'appareil. L'accueil se coupe dans le menu, et une partie en cours reprend sans lui.
+À l'ouverture, un mage demande le nombre de joueurs, puis le nom et le terrain de chacun, et comprend les réponses parlées. Il parle une langue inventée, sous-titrée, puis disparaît. Dire « non » corrige la réponse précédente ; chaque question a aussi ses boutons. La reconnaissance tourne dans le téléphone : aucun son n'est envoyé. Le premier accueil télécharge 52 Mo (`voix/vosk.js` et `voix/fr.tar.gz`), gardés ensuite sur l'appareil. L'accueil se coupe dans le menu, et une partie en cours reprend sans lui.
 
 Les répliques sont produites par `source/decoupe/voix.py` et le portrait par `source/decoupe/mage.py`. Licences des voix : `voix/LICENCES.md`.
 
@@ -26,6 +26,10 @@ Projet de fan, non affilié à Wizards of the Coast.
 
 Terrains de l'extension Unhinged, par John Avon, et « Barrin, Master Wizard » (Urza's Saga), par Michael Sutfin, © Wizards of the Coast (images fournies par Scryfall).
 
-Chaque joueur voyage dans son terrain : les peintures sont découpées en plans par `source/decoupe/decoupe.py` (à relancer seulement si une illustration change ; demande `numpy` et `opencv-python-headless`), puis une caméra avance sans fin entre ces plans, en WebGL. Le menu permet de couper l'animation. Sans WebGL 2 ou sur un téléphone trop lent, l'image fixe reste affichée.
+Chaque joueur a une peinture vivante : le tableau est restauré, puis séparé en deux plans, l'arrière étant repeint derrière les arbres et les rochers. Une carte donne la profondeur de chaque point et ce qui l'anime (vent, eau, air). La caméra s'y promène par un chemin fermé, en WebGL. Rien ne réagit aux appuis. Les outils sont dans `source/decoupe/tableaux/`, à relancer seulement si une illustration change. Le menu permet de couper l'animation. Sans WebGL 2 ou sur un téléphone trop lent, l'image fixe reste affichée.
+
+## Sons
+
+La Mort parle quand un joueur perd des points de vie, un ange quand il en gagne ; le reste vient d'instruments enregistrés (luth, harpe, cor, cloches, tambour, chœur). Tout est produit par `source/decoupe/sons.py`, sauf la fanfare de victoire, synthétisée par la page. Licences : `sons/LICENCES.md`.
 
 Compteur PV Magic is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

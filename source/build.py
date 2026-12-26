@@ -16,8 +16,12 @@ for f in FONTS.iterdir():
         shutil.copy(f, SITE / 'fonts')
 for f in ROOT.glob('icon-*.png'):
     shutil.copy(f, SITE)
-shutil.copytree(ROOT / 'art', SITE / 'art', dirs_exist_ok=True)
+for folder in ('art', 'sons'):  # copies exactes : un fichier retiré de source/ disparaît aussi du site
+    shutil.rmtree(SITE / folder, ignore_errors=True)
+    shutil.copytree(ROOT / folder, SITE / folder)
 # voix/vosk.js et voix/fr.tar.gz (52 Mo) ne sont pas copiés ni mis en cache ici : la page les charge au premier accueil du mage.
+for old in SITE.glob('voix/*.mp3'):
+    old.unlink()
 shutil.copytree(ROOT / 'voix', SITE / 'voix', dirs_exist_ok=True)
 
 head = '''<meta name="mobile-web-app-capable" content="yes">
@@ -35,7 +39,6 @@ html = swap(html, '<style>\n', '<style>\n' + (FONTS / 'fonts.css').read_text() +
 # Une fois installée, la page couvre tout l'écran, barre d'état comprise.
 html = swap(html, '</style>', '@media(display-mode:standalone){html,body{height:100vh}}\n</style>')
 html = swap(html, '    <claude-share></claude-share>\n', '')
-html = swap(html, 'const PLANS = {};', 'const PLANS = ' + (ROOT / 'decoupe' / 'plans.json').read_text() + ';')
 html = re.sub(r'<meta name="claude:search"[^>]*>\n', '', html)
 html = swap(html, '</body>', '''<script>
 if ('serviceWorker' in navigator) {
@@ -55,7 +58,7 @@ if ('serviceWorker' in navigator) {
 }, ensure_ascii=False, indent=2))
 
 # La version change avec le contenu : le téléphone recharge alors le cache.
-files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.*')] + [f'voix/{p.name}' for p in SITE.glob('voix/*.mp3')] + ['manifest.webmanifest'])
+files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.*')] + [f'{d}/{p.name}' for d in ('voix', 'sons') for p in SITE.glob(f'{d}/*.mp3')] + ['manifest.webmanifest'])
 version = hashlib.sha256(b''.join((SITE / f).read_bytes() for f in ['index.html'] + files)).hexdigest()[:10]
 (SITE / 'sw.js').write_text(f'''const CACHE = 'magic-pv-{version}';
 const FILES = {json.dumps(['./'] + files)};

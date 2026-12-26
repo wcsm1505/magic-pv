@@ -63,8 +63,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 .panel.lit .frame{box-shadow:inset 0 0 0 5px #ffd25a}
 .panel.lit.pick .frame{box-shadow:inset 0 0 0 9px #ffd25a,inset 0 0 60px #ffd25a}
 .panel.won .frame{box-shadow:inset 0 0 0 5px #ffd25a,inset 0 0 90px #ffc23a}
-.cracks{position:absolute;inset:0;width:100%;height:100%;stroke:#fff;stroke-width:1.6;opacity:0}
-.out .cracks{opacity:.5}
 .zone{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;padding:0 22px 12px}
 .zone.minus{left:0}.zone.plus{right:0;justify-content:flex-end}
 .zone.down{background:#ffffff1f}
@@ -132,8 +130,13 @@ dialog{width:min(430px,calc(100% - 20px));border:8px solid #0b0908;border-radius
 /* Accueil du mage : portrait en haut, question et réponses en bas. */
 #mage{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;color:var(--ink);
   background:linear-gradient(#0b090800 45%,#0b0908 66%),url(art/mage-plan.webp) 50% 3%/auto 70% no-repeat,url(art/mage-fond.jpg) 50% 3%/auto 70% no-repeat #0b0908}
-#mage[open]{animation:none;transition:opacity .7s}
-#mage.leave{opacity:0}
+#mage[open]{animation:none}
+#mage.leave{background:none;pointer-events:none}
+#mage.leave::backdrop{background:none}
+#mage.leave .sheet{opacity:0;transition:opacity .35s}
+#ask span{animation:say .35s both}
+@keyframes say{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){#ask span{animation:none}}
 #spirit{position:absolute;inset:0;width:100%;height:100%}
 #mage .sheet{position:absolute;left:0;right:0;bottom:0;max-width:460px;margin:auto;padding:0 12px max(8px,env(safe-area-inset-bottom) - 14px);color:var(--dark)}
 #mage .title{margin:0 0 8px}
@@ -219,9 +222,9 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
     <button class="go">Commencer la partie</button>
     <button class="back" type="button" data-close>Fermer sans recommencer</button>
     <p class="help">Toucher un panneau change les PV de 1. Garder le doigt appuyé les change de 10 en 10.</p>
-    <p class="help credit">Illustrations : John Avon (terrains) et Michael Sutfin (mage), © Wizards of the Coast. Reconnaissance vocale : Vosk, modèle français de Paul Guyot (CC BY-NC-SA 4.0). Voix du mage : synthèse Piper, voix UPMC Pierre (CC BY-SA 4.0). Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p class="help credit">Illustrations : John Avon (terrains) et Michael Sutfin (mage), © Wizards of the Coast. Reconnaissance vocale : Vosk, modèle français de Paul Guyot (CC BY-NC-SA 4.0). Voix : synthèse Piper, voix UPMC Pierre (CC BY-SA 4.0) pour le mage et la Mort, SIWIS (CC BY 4.0) pour l’ange. Instruments : FluidR3 GM, Frank Wen (CC BY 3.0). Tableaux restaurés et séparés en plans pour l’animation. Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
     </div>
-    <p class="help credit">Version 1.04</p>
+    <p class="help credit">Version 1.05</p>
   </form>
 </dialog>
 <dialog id="history" aria-labelledby="history-title">
@@ -267,20 +270,6 @@ const D20 = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <path fill="#ff8d6b" d="M24 9L12 31h24z"/><path fill="#a8322a" d="M12 31h24L24 46z"/><path fill="#701b1a" d="M5 13l7 18-7 4zM43 13l-7 18 7 4z"/>
   <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#2a0807">20</text></svg>`;
 
-// Hasard reproductible : les fissures gardent la même forme à chaque affichage.
-const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-// Fissures affichées sur le panneau d'un joueur éliminé.
-const CRACKS = (() => {
-  const r = seeded(71), rays = [];
-  for (let k = 0; k < 11; k++) {
-    const a = k / 11 * 2 * Math.PI + r() * .3, pts = [];
-    for (let d = 10; d < 270; d += 30 + r() * 26) { const b = a + (r() - .5) * .28; pts.push([200 + Math.cos(b) * d, 140 + Math.sin(b) * d].map(Math.round)); }
-    rays.push(pts);
-  }
-  const line = p => 'M' + p.map(q => q.join(' ')).join('L');
-  const links = rays.flatMap((p, k) => { const q = rays[(k + 1) % rays.length]; return [1, 3].filter(n => p[n] && q[n] && r() > .3).map(n => line([p[n], q[n]])); });
-  return `<svg class="cracks" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${rays.map(line).join('') + links.join('')}"/></svg>`;
-})();
 // Place des panneaux : [angle, pleine largeur ?], dans l'ordre des joueurs.
 const LAYOUT = {
   1: [[0, 1]],
@@ -366,7 +355,6 @@ function react(a, b) {
     const life = p.life - o.life, poison = p.poison - o.poison, cmd = total(p) - total(o);
     if (p.energy !== o.energy || p.tax !== o.tax) play('tick');
     if (!life && !poison) return;
-    jolt(i, life || -poison);
     if (loss(p) && !loss(o)) play('death');
     else if (poison < 0 || cmd < 0) play('tick');
     else if (poison) play('poison');
@@ -434,7 +422,7 @@ function build() {
     return `<section class="panel ${wide ? 'wide' : 'side'}" id="p-${i}" style="${look(LANDS[s])};--a:${angle}deg" aria-label="Joueur ${i + 1}">
       <div class="turn">
         <img class="scene" src="art/${LANDS[s].art}.jpg" alt="" draggable="false" style="object-position:50% ${LANDS[s].y}%">
-        <div class="frame"></div>${CRACKS}
+        <div class="frame"></div>
         <div id="main-${i}">
           <button class="zone minus" data-i="${i}" data-life="-1" aria-label="Retirer un PV au joueur ${i + 1}">${MINUS}</button>
           <button class="zone plus" data-i="${i}" data-life="1" aria-label="Ajouter un PV au joueur ${i + 1}">${PLUS}</button>
@@ -490,8 +478,8 @@ function paint() {
   $('sound').setAttribute('aria-pressed', sound);
 }
 
-/* ---------- Sons : synthèse Web Audio, aucun fichier ---------- */
-let ac = null, bus = null, dirt = null, noise = null;
+/* ---------- Sons : enregistrements médiévaux (source/decoupe/sons.py) ---------- */
+let ac = null, bus = null;
 // Safari n'autorise le son qu'après un geste, et le suspend quand on quitte la page.
 function audio(always) { // always : même sons coupés, pour lire le micro
   if (!sound && always !== true) return null;
@@ -504,30 +492,43 @@ function audio(always) { // always : même sons coupés, pour lire le micro
       bus = ac.createGain();
       bus.gain.value = 1.3;
       bus.connect(limiter).connect(ac.destination);
-      // Saturation : tanh écrase les crêtes, ce qui ajoute des harmoniques et rend le son agressif,
-      // et audible même sur un petit haut-parleur qui ne restitue pas les basses.
-      const shaper = ac.createWaveShaper(), tame = ac.createBiquadFilter(), level = ac.createGain();
-      shaper.curve = Float32Array.from({length: 1025}, (_, k) => Math.tanh(7 * (k / 512 - 1)));
-      shaper.oversample = '2x';
-      tame.type = 'lowpass'; tame.frequency.value = 7500;
-      level.gain.value = .5;
-      dirt = ac.createGain();
-      dirt.connect(shaper).connect(tame).connect(level).connect(bus);
-      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-      const data = noise.getChannelData(0);
-      for (let k = 0; k < data.length; k++) data[k] = Math.random() * 2 - 1;
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
     return ac;
   } catch { return null; }
 }
+// Décodés dès l'ouverture, pour partir sans retard au premier appui. Le mp3 commence par un court silence, qu'on saute.
+const CLIPS = {};
+for (const name of 'coup mort1 mort2 mort3 mort4 mort5 glas trepas ange1 ange2 ange3 ange4 harpe1 harpe2 harpe3 harpe4 aureole tic corde retour choisi debut epee venin'.split(' ')) {
+  fetch(`sons/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b)).then(buffer => {
+    const x = buffer.getChannelData(0), loud = x.findIndex(v => Math.abs(v) > .01);
+    CLIPS[name] = {buffer, from: Math.max(0, loud) / buffer.sampleRate};
+  }).catch(() => {});
+}
+function strike(name, v = .8) {
+  const clip = CLIPS[name];
+  if (!clip) return null;
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = clip.buffer; gain.gain.value = v;
+  source.connect(gain).connect(bus);
+  source.start(0, clip.from);
+  return {gain, end: ac.currentTime + clip.buffer.duration - clip.from};
+}
+// Une seule voix à la fois : pendant une série d'appuis, la Mort ou l'ange finit sa phrase au lieu de bégayer.
+const speech = {who: '', end: 0, gain: null, last: ''};
+function speak(who, names) {
+  if (speech.who === who && ac.currentTime < speech.end - .25) return;
+  if (ac.currentTime < speech.end) speech.gain.gain.setTargetAtTime(0, ac.currentTime, .04); // l'autre voix s'efface
+  const others = names.filter(n => n !== speech.last), name = (others.length ? others : names)[Math.floor(Math.random() * (others.length || 1))], said = strike(name, .95);
+  if (said) Object.assign(speech, {who, last: name}, said);
+}
 // Enveloppe : montée rapide jusqu'au volume v, puis décroissance exponentielle sur d secondes.
-function envelope(source, {t = 0, d = .2, v = .3, a = .004, dirty = false}, filter) {
+function envelope(source, {t = 0, d = .2, v = .3, a = .004}) {
   const g = ac.createGain(), at = ac.currentTime + t;
   g.gain.setValueAtTime(.0001, at);
   g.gain.exponentialRampToValueAtTime(v, at + a);
   g.gain.exponentialRampToValueAtTime(.0001, at + a + d);
-  (filter ? source.connect(filter) : source).connect(g).connect(dirty ? dirt : bus);
+  source.connect(g).connect(bus);
   source.start(at);
   source.stop(at + a + d + .02);
 }
@@ -539,36 +540,15 @@ function tone(f, to, o) {
   osc.frequency.exponentialRampToValueAtTime(to, at + (o.d || .2));
   envelope(osc, o);
 }
-// Bruit blanc filtré autour d'une fréquence qui glisse de f à to.
-function hiss(f, to, o) {
-  const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), at = ac.currentTime + (o.t || 0);
-  src.buffer = noise; src.loop = true;
-  filter.type = o.type || 'bandpass'; filter.Q.value = o.q || 1;
-  filter.frequency.setValueAtTime(f, at);
-  filter.frequency.exponentialRampToValueAtTime(to, at + (o.d || .2));
-  envelope(src, o, filter);
-}
 const bell = (f, o) => { tone(f, f, o); tone(f * 2.76, f * 2.76, {...o, v: o.v * .35, d: o.d * .5}); };
-const ROOTS = [392, 440, 523.25, 587.33]; // une hauteur par joueur
 const SOUNDS = {
-  tick() { tone(1100, 600, {d: .07, v: .5, type: 'triangle'}); },
-  // Assez court pour rester net quand les sauts ne sont espacés que de 37 ms.
-  peg() { tone(1700, 1000, {d: .05, v: 1.1, a: .002}); hiss(4500, 2500, {d: .02, v: .8, a: .001}); },
-  hit(n) {
-    const big = n >= 10;
-    tone(big ? 300 : 360, 42, {d: big ? .5 : .17, v: 1, dirty: true});
-    hiss(6500, 600, {d: big ? .16 : .07, v: .9, q: .6, dirty: true});
-  },
-  heal(i, n) {
-    const notes = n >= 10 ? [1, 1.25, 1.5, 2, 2.5] : [1, 1.5];
-    notes.forEach((m, k) => bell(ROOTS[i] * m, {t: k * .07, d: n >= 10 ? .7 : .35, v: .24}));
-  },
-  poison() { [0, .09, .16, .27].forEach((t, k) => tone(170 + k * 60, 520 + k * 130, {t, d: .09, v: .4})); hiss(500, 1400, {d: .35, v: .1, q: 4}); },
-  clang() {
-    tone(330, 45, {d: .25, v: 1, dirty: true});
-    [523, 1187, 1741, 2489, 3301].forEach((f, k) => tone(f, f * .985, {d: .75 - k * .11, v: .2 - k * .03, type: 'triangle'}));
-    hiss(7000, 3000, {d: .07, v: .45}); tone(170, 55, {d: .22, v: .6});
-  },
+  tick() { strike('corde'); },
+  peg() { strike('tic', 1); },
+  hit(n) { strike('coup'); speak('mort', n >= 10 ? ['glas'] : ['mort1', 'mort2', 'mort3', 'mort4', 'mort5']); },
+  heal(i, n) { strike(`harpe${i + 1}`, .6); speak('ange', n >= 10 ? ['aureole'] : ['ange1', 'ange2', 'ange3', 'ange4']); },
+  poison() { strike('venin'); },
+  clang() { strike('epee'); },
+  death() { speech.end = 0; speak('trépas', ['trepas']); },
   win() {
     [[523.25, 0], [523.25, .14], [523.25, .28], [698.46, .42], [880, .7], [1046.5, .98]].forEach(([f, t], k) => {
       const d = k > 3 ? .9 : .22;
@@ -576,16 +556,9 @@ const SOUNDS = {
       bell(f * 2, {t, d, v: .08});
     });
   },
-  undo() { hiss(500, 3800, {d: .2, v: .4, q: 2.5, a: .09}); },
-  lands() { [392, 523.25, 659.25, 783.99].forEach((f, k) => { tone(f, f, {t: k * .08, d: k > 2 ? .8 : .25, v: .16, type: 'sawtooth'}); bell(f * 2, {t: k * .08, d: .6, v: .12}); }); },
-  start() { [98, 146.83, 196, 293.66].forEach((f, k) => tone(f, f, {t: k * .05, d: 1.3, v: .24, a: .05, type: 'triangle'})); hiss(300, 6000, {d: .5, v: .22, q: .7, a: .25}); bell(587.33, {t: .4, d: 1, v: .2}); },
-  death() {
-    tone(280, 30, {d: .9, v: 1, dirty: true});
-    hiss(9000, 1800, {d: .5, v: .6, type: 'highpass'});
-    tone(150, 28, {d: 1.2, v: 1});
-    [220, 261.63, 311.13].forEach(f => tone(f, f * .48, {t: .05, d: 1.3, v: .13, type: 'sawtooth'}));
-    [2100, 3300, 2700, 4100].forEach((f, k) => tone(f, f * .97, {t: .08 + k * .07, d: .2, v: .1, type: 'triangle'}));
-  },
+  undo() { strike('retour'); },
+  lands() { strike('choisi'); },
+  start() { strike('debut'); },
 };
 function play(name, ...args) {
   if (!audio()) return;
@@ -774,253 +747,124 @@ form.addEventListener('submit', e => {
   build(); // même format : ferme aussi les marqueurs et efface les variations
 });
 
-/* ---------- Voyage dans les illustrations (WebGL) ---------- */
-// Les peintures sont découpées en plans (source/decoupe). Une caméra avance sans fin entre ces plans, placés en
-// perspective : un point (X, Y, Z) s'affiche en x = f·X/Z, y = horizon + f·(h − Y)/Z, donc grandit quand Z diminue.
-// Un seul canevas sous la table ; chaque joueur y a sa fenêtre, rien ne peut sortir de son cadre.
-// Sans WebGL 2, si le téléphone est trop lent ou si l'option est coupée, l'image fixe reste affichée.
-const PLANS = {"foret":{"gauche":[0.00049,0.00029,0.27686,0.74117,0.22558],"droite":[0.28369,0.00029,0.59912,0.71761,0.26579],"fin":[0.60596,0.00029,0.68408,0.66166,0.07206],"branchu":[0.69092,0.00029,0.88818,0.65342,0.18288],"arbuste":[0.00049,0.74529,0.23682,0.99971,0.5612],"herbe":[0.24365,0.74529,0.56885,0.94376,0.98817]},"marais":{"grand":[0.00049,0.00028,0.19678,0.53929,0.20718],"noueux":[0.20361,0.00028,0.60205,0.5166,0.4379],"mince":[0.60889,0.00028,0.80518,0.50166,0.22271],"tordu":[0.00049,0.54317,0.33545,0.99972,0.41646],"berge":[0.34229,0.54317,0.70752,0.74848,1.00806]},"montagne":{"picA":[0.00049,0.00029,0.33057,0.47966,0.41041],"picB":[0.3374,0.00029,0.92041,0.42446,0.81806],"massif":[0.00049,0.48373,0.72314,0.8864,1.06772],"sapins":[0.00049,0.89047,0.33545,0.99971,1.82011]},"ile":{"ile":[0.00049,0.0005,0.98877,0.68058,1.49631],"colline":[0.00049,0.68763,0.55322,0.9995,1.82315],"ilot":[0.56006,0.68763,0.82666,0.76207,3.65333]},"plaine":{"arbre":[0.00049,0.00051,0.33545,0.84149,0.41646],"herbe":[0.34229,0.00051,0.66748,0.34404,0.98817],"buissonD":[0.00049,0.84862,0.45459,0.99949,3.12752],"buissonG":[0.46143,0.84862,0.87549,0.98624,3.125]}}; // position de chaque découpe dans sa planche, rempli par build.py
-// horizon : hauteur de l'horizon dans le cadre ; h : altitude [moyenne, variation] ; far : distance de vue ;
-// roll : inclinaison dans les virages ; water : reflets. Couches : gap = écart entre deux plans, x = distance au chemin,
-// tall = hauteur, row = bande continue, face = tournée vers le chemin, mist = nappe de brume, shore = écume autour.
-const TRIPS = [
-  {horizon: .60, h: [1.7, 1], speed: 1.9, far: 62, haze: 1.5, sway: 1.5, roll: .055, water: 1, layers: [
-    {of: ['picA', 'picB'], gap: 6.5, x: [7, 24], tall: [11, 17], y: -1.6},
-    {of: ['massif'], gap: 5.2, x: [5.2, 9], tall: [4.6, 7.5], y: -.15},
-    {of: ['sapins'], gap: 3.1, x: [2.9, 4.4], tall: [.9, 1.4], y: -.1},
-    {mist: [1, .74, .70, .55], gap: 7, x: [0, 7], tall: [1.6, 2.6], wide: 5, y: .2}]},
-  {horizon: .16, h: [9, 1.6], speed: 3.2, far: 105, haze: 1.5, sway: 5, roll: .07, layers: [
-    {of: ['ile', 'colline', 'ile'], gap: 15, x: [2, 15], tall: [4.2, 7], shore: 1},
-    {of: ['colline', 'ilot'], gap: 11, x: [13, 34], tall: [1.6, 4], shore: 1},
-    {mist: [1, 1, 1, .85], gap: 10, x: [3, 14], tall: [2.2, 4], wide: 2.6, y: 6.5}]},
-  {horizon: .55, h: [1.05, .08], speed: .85, far: 15, haze: 1.9, sway: .42, roll: .012, bob: .022, layers: [
-    {of: ['gauche', 'droite', 'branchu', 'fin'], gap: .95, x: [1.15, 1.9], tall: [6.2, 7.6]},
-    {of: ['fin', 'gauche', 'branchu', 'droite'], gap: .62, x: [2.3, 7.5], tall: [6, 8]},
-    {of: ['arbuste'], gap: 2.9, x: [.75, 1.6], tall: [1.2, 1.7], y: .25, wind: .10},
-    {of: ['herbe'], gap: .42, row: 1, tall: [.42, .60], y: -.05, wind: .05}]},
-  {horizon: .60, h: [.95, .22], speed: .8, far: 24, haze: 1.25, sway: .7, roll: .02, bob: .012, water: 1, layers: [
-    {of: ['noueux', 'tordu'], gap: 2.5, x: [1.25, 2.3], tall: [2.9, 3.9], y: -.12, face: 1, wind: .02},
-    {of: ['mince', 'grand', 'tordu'], gap: 1.5, x: [2.6, 8.5], tall: [3.6, 5.6], y: -.12, wind: .03},
-    {of: ['berge'], gap: 1.25, x: [2.7, 5.6], tall: [.8, 1.25], y: -.22},
-    {mist: [.74, .72, .80, .60], gap: 1.7, x: [0, 3], tall: [.7, 1.1], wide: 4.5, y: -.25}]},
-  {horizon: .50, h: [1.5, .35], speed: 1.35, far: 38, haze: 1.35, sway: .9, roll: .02, bob: .02, layers: [
-    {of: ['arbre'], gap: 6.2, x: [2.4, 8], tall: [2.8, 4.2], y: -.1, wind: .03},
-    {of: ['buissonG', 'buissonD'], gap: 3.4, x: [6, 17], tall: [.9, 1.5], y: -.12},
-    {of: ['herbe'], gap: 1.15, x: [1.5, 6.5], tall: [.38, .62], y: -.05, wind: .07, tuft: 1}]},
+/* ---------- Peintures vivantes (WebGL) ---------- */
+// Chaque tableau est séparé en deux plans (l'arrière, repeint derrière les arbres et les rochers, et l'avant), avec
+// une carte qui donne la profondeur de chaque point et ce qui l'anime : vent, eau ou air. La caméra se promène dans
+// le tableau par un chemin fermé ; ce qui est proche défile plus vite que ce qui est loin. Rien ne réagit aux appuis.
+// Une étape du chemin : position (de -1 à 1, d'un bord à l'autre), grossissement, avancée dans la scène.
+const PATHS = [
+  [[-.2, .1, 1.25, .1], [-1, -.55, 1.9, .3], [-.1, -.45, 2, .35], [1, -.35, 1.9, .3], [.3, .45, 1.7, .4], [0, 1, 1.5, .15]],
+  [[0, .3, 1.25, .05], [-.8, -.8, 1.7, .2], [.1, -.7, 1.8, .4], [-.9, .1, 1.8, .4], [-.3, .55, 1.6, .3], [.7, .9, 1.6, .2]],
+  [[0, .6, 1.25, .1], [-.7, -.3, 1.7, .35], [.2, .3, 1.9, .5], [.1, .8, 2, .55], [-.5, 1, 1.8, .2], [.8, .6, 1.8, .45]],
+  [[0, .1, 1.25, .1], [-1, -.45, 1.8, .3], [-.1, -.75, 1.6, .4], [.9, -.1, 1.9, .3], [.1, .35, 2, .55], [.1, 1, 1.6, .2]],
+  [[0, -.5, 1.25, .1], [-.7, -.8, 1.8, .3], [.6, -.6, 1.9, .45], [.4, .2, 1.7, .4], [-.5, .9, 1.7, .15], [-.6, -.1, 1.6, .4]],
 ];
-const GLSL = `#version 300 es
+const LEG = 9, TALL = 1.34375; // secondes par étape ; hauteur d'un tableau de largeur 1
+const FRONTS = [true, false, true, true, false]; // tableaux qui ont un plan avant
+// Position sur le chemin : courbe de Catmull-Rom, qui passe par chaque étape sans à-coup.
+function walk(path, time) {
+  const s = time / LEG, k = Math.floor(s), u = s - k, [a, b, c, d] = [-1, 0, 1, 2].map(j => path.at((k + j) % path.length));
+  return b.map((_, i) => .5 * (2 * b[i] + (c[i] - a[i]) * u + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * u * u + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * u ** 3));
+}
+const PAINTING = `#version 300 es
 precision highp float;
-uniform vec2 box, turn, size;   // panneau à l'écran, rotation, panneau redressé (pixels)
-uniform vec2 cam, bend;         // caméra (x, altitude) ; inclinaison (cos, sin)
-uniform float f, sky, pan, t;   // focale, ligne d'horizon, regard de côté, temps
-uniform int land;
-float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), q.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), q.x), q.y);
+in vec2 c; out vec4 o; // c : pixels depuis le centre du cadre
+uniform sampler2D back, front, card, brush;
+uniform vec2 box, turn, gaze, side; uniform float unit, zoom, dolly, t; uniform int land; uniform bool deep;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); return mix(mix(hash(i), hash(i + vec2(1, 0)), q.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), q.x), q.y); }
+float fbm(vec2 p) { return noise(p) * .5 + noise(p * 2.03 + 11.) * .3 + noise(p * 4.1 + 5.) * .2; }
+const vec3 LIGHT[5] = vec3[](vec3(1, .74, .58), vec3(.93, .98, 1), vec3(.80, .95, .50), vec3(.84, .82, .88), vec3(1, .90, .45));
+const vec3 SHADE[5] = vec3[](vec3(.66, .10, .09), vec3(.28, .56, .84), vec3(.13, .27, .10), vec3(.22, .19, .26), vec3(.83, .34, .05));
+vec2 page(vec2 p) { return vec2(p.x + .5, p.y / ${TALL} + .5); } // point du tableau -> texture ; replié aux bords
+vec2 fold(vec2 u) { return 1. - abs(1. - mod(u, 2.)); }
+vec3 depths(vec2 p) { vec2 u = clamp(fold(page(p)), .003, .997); return texture(card, vec2(u.x * .5, u.y)).rgb; }
+vec3 moves(vec2 p) { vec2 u = clamp(fold(page(p)), .003, .997); return texture(card, vec2(u.x * .5 + .5, u.y)).rgb; }
+// Point du tableau vu à travers ce pixel. La profondeur dépend du point cherché : on s'en approche en quelques pas.
+vec2 seen(vec2 q, int plane) {
+  vec2 p = gaze + q; float d = depths(p)[plane];
+  for (int i = 0; i < 4; i++) { p = gaze + q * (1. - dolly * d) + side * d; d = mix(d, depths(p)[plane], .8); }
+  return gaze + q * (1. - dolly * d) + side * d;
 }
-float fbm(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
-vec2 level(vec2 c) { return vec2(bend.x * c.x + bend.y * c.y, bend.x * c.y - bend.y * c.x); } // annule l'inclinaison
-`;
-const QUAD = GLSL + `
-in vec2 p; out vec2 c;
-void main() { // c : pixels depuis le centre du panneau redressé
-  vec2 s = vec2(p.x, -p.y) * box * .5;
-  c = vec2(turn.x * s.x + turn.y * s.y, turn.x * s.y - turn.y * s.x);
-  gl_Position = vec4(p, 0, 1);
-}`;
-// Lointain : ciel peint, puis eau ou sol calculés en perspective.
-const DISTANT = `
-uniform sampler2D back, ground;
-uniform float road; // chemin parcouru
-vec3 heaven(vec2 v) { return texture(back, vec2(.5 + (v.x - pan) / size.x * .62, clamp((v.y + size.y * .5) / sky, .01, .995))).rgb; }
-`;
-const BACK = GLSL + DISTANT + `
-in vec2 c; out vec4 o;
-void main() {
-  vec2 v = level(c); float down = v.y + size.y * .5 - sky;
-  if (down < 0.) {
-    vec3 a = heaven(v);
-    if (land == 1) { float puff = smoothstep(.5, .8, fbm(vec2(v.x * .006 + t * .01, down * .03))); a = mix(a, vec3(1), puff * .6); }
-    if (land == 0) a = mix(a, vec3(1, .80, .66), .55 * smoothstep(.48, .78, fbm(vec2((v.x - pan) * .006 - t * .015, down * .022))));
-    if (land == 3) { vec2 d = vec2(v.x - pan, down + size.y * .16); float m = length(d) / size.y; a = a * .72 + vec3(1, .97, 1) * (.62 * smoothstep(.066, .058, m) + .30 * exp(-m * 6.)) * (.85 + .15 * smoothstep(.3, .7, fbm(v * .012 + t * .03))); } // lune
-    if (land == 4) { vec2 d = vec2(v.x - pan, down); float ray = smoothstep(.4, .6, .5 + .5 * sin(atan(d.y, d.x) * 22. + t * .12)); a += vec3(1, .8, .35) * ray * .13 * exp(-length(d) / size.x * 2.); }
-    o = vec4(a, 1); return;
-  }
-  float z = f * cam.y / max(down, .5); vec2 w = vec2((v.x - pan) * z / f + cam.x, z + road); // point du sol visé
-  vec3 far = heaven(vec2(v.x, sky - size.y * .5)), a;
-  if (land == 0 || land == 3) { // eau : ciel renversé, ridé
-    float r = noise(w * vec2(1.6, 4.) + vec2(0, t * .5)) - .5 + (noise(w * vec2(4., 11.) - t * .4) - .5) * .5;
-    vec2 m = vec2(v.x + r * down * .35, -size.y * .5 + sky - down * (1.15 + r * .5));
-    a = heaven(m) * (land == 0 ? vec3(.52, .40, .42) : vec3(.50, .48, .54));
-    a += (land == 0 ? vec3(1, .55, .45) : vec3(.9, .88, 1)) * smoothstep(.62, .80, noise(w * vec2(1.2, 9.) + t * .3)) * .16 * smoothstep(0., .3, down / size.y);
-  } else if (land == 1) { // mer
-    float deep = smoothstep(0., 70., z), n = fbm(w * .22 + t * .05), fine = noise(w * vec2(1.4, 2.4) + vec2(t * .6, 0));
-    a = mix(vec3(.10, .17, .56), vec3(.30, .55, .86), smoothstep(4., 60., z)) + (n - .5) * .16 + (fine - .5) * .10 * (1. - deep);
-    a *= 1. - .30 * smoothstep(.55, .72, fbm(w * .055 + t * .02)); // ombres des nuages
-    float line = abs(fract(w.y * .30 + noise(w * .35 + t * .12) * 2.6) - .5); a = mix(a, vec3(.86, .95, 1), .55 * smoothstep(.05, .01, line) * smoothstep(.55, .75, noise(w * .5 + 9.)) * (1. - deep));
-    a += vec3(1) * smoothstep(.93, .99, noise(w * vec2(5., 7.) + t * .8)) * .5 * (1. - smoothstep(0., 40., z));
-  } else if (land == 2) a = mix(vec3(.10, .07, .02), vec3(.34, .36, .08), smoothstep(1., 7., z)) * (.8 + .4 * noise(w * 3.));
-  else { // sable : relief relevé sur la peinture
-    float g = texture(ground, w * vec2(.085, -.068)).r - .5, dune = fbm(w * vec2(.10, .24));
-    a = mix(vec3(.46, .20, .05), vec3(.86, .52, .12), smoothstep(1.2, 16., z)) * (.72 + .56 * dune) * (1. + g * 1.5);
-  }
-  float k = land == 1 ? smoothstep(25., 105., z) : land == 4 ? smoothstep(6., 34., z) : land == 2 ? smoothstep(3., 13., z) : smoothstep(.20, 0., down / size.y) * .55;
-  o = vec4(mix(a, far, k), 1);
-}`;
-// Plans découpés : un rectangle par plan, du plus loin au plus proche.
-const PLANE_V = GLSL + `
-in vec2 p; in vec4 where, look; in vec4 rect; // where : x, y, z, largeur ; look : hauteur, répétitions, phase, vent
-in vec4 tint;                                 // couleur unie (brume, écume), sinon alpha négatif
-uniform float mirror;
-out vec2 c, uv; out vec4 r, paint; out float z;
-void main() {
-  vec2 q = p * .5 + .5; z = where.z;
-  float x = where.x + (q.x - .5) * where.w + look.w * q.y * q.y * sin(t * 1.4 + where.x * 1.7 + where.z * .3 + look.z * 5.), y = where.y + q.y * look.x;
-  vec2 v = vec2(f * (x - cam.x) / z + pan, sky - size.y * .5 + f * (cam.y - y * (mirror > 0. ? -1. : 1.)) / z);
-  c = vec2(bend.x * v.x - bend.y * v.y, bend.x * v.y + bend.y * v.x);
-  uv = vec2(q.x * look.y + look.z, 1. - q.y); r = rect; paint = tint;
-  vec2 s = vec2(turn.x * c.x - turn.y * c.y, turn.x * c.y + turn.y * c.x);
-  gl_Position = vec4(s.x * 2. / box.x, -s.y * 2. / box.y, 0, 1);
-}`;
-const PLANE_F = GLSL + DISTANT + `
-in vec2 c, uv; in vec4 r, paint; in float z; out vec4 o;
-uniform sampler2D plans; uniform vec2 depth; uniform float mirror; // depth : distance de vue, densité de la brume
-void main() {
-  vec2 q = uv, v = level(c);
-  if (mirror > 0.) q.x += (noise(vec2(v.y * .22 + t * 1.3, z)) - .5) * .05 * smoothstep(0., .4, (v.y + size.y * .5 - sky) / size.y);
-  vec4 a;
-  if (paint.a > 0. && r.z < 0.) { // nappe de brume ou nuage
-    vec2 d = q * 2. - 1.; float n = fbm(q * vec2(4., 1.8) + vec2(r.x * 17. + t * .05, r.y * 9.));
-    a = vec4(paint.rgb, 1) * paint.a * smoothstep(.28, .85, n * 1.5 * (1. - dot(d, d)) + .12) * smoothstep(1., .7, length(d));
-  } else {
-    q.x = abs(mod(q.x + 1., 2.) - 1.);
-    a = texture(plans, mix(r.xy, r.zw, clamp(q, 0., 1.)));
-    if (paint.a > 0.) a = vec4(paint.rgb, 1) * a.a * paint.a;
-    if (land == 2) a *= smoothstep(0., .22, uv.y); // cimes perdues dans la brume
-  }
-  float k = 1. - exp(-pow(z / depth.x * depth.y, 1.5)); // plus c'est loin, plus le ciel recouvre
-  if (paint.a > 0.) k *= .5;
-  if (mirror > 0.) a = vec4(a.rgb * .55, a.a * .8);
-  a.rgb = mix(a.rgb, heaven(vec2(v.x, min(v.y, sky - size.y * .5))) * a.a, k);
-  o = a * smoothstep(depth.x, depth.x * .82, z) * smoothstep(.30, .75, z);
-}`;
-// Premier plan : feuilles, braises, oiseaux, puis coup de manga et coins arrondis. Couleurs prémultipliées.
-const FRONT = GLSL + `
-in vec2 c; out vec4 o; uniform vec3 blow; // coup reçu : force 0 à 1, sens −1 ou +1, graine
-mat2 rot(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
-void over(vec3 rgb, float a) { a = clamp(a, 0., 1.); o = vec4(rgb * a, a) + o * (1. - a); }
-void glow(vec3 rgb) { o.rgb += rgb; }
-float star(vec2 p, float r) { p = sqrt(abs(p) / r); return smoothstep(1., .8, p.x + p.y); }
-float leaf(vec2 p, float r) { p /= r; return smoothstep(1.02, .94, max(length(p + vec2(0, .62)), length(p - vec2(0, .62)))); }
-float bird(vec2 p, float r, float flap) {
-  p /= r; float x = abs(p.x), mid = -flap * sin(min(x, 1.) * 2.4) * .55 + x * x * .25;
-  float wing = smoothstep(.06, 0., abs(p.y - mid) - .24 * sqrt(max(0., 1. - x)) * (.35 + x)) * step(x, 1.);
-  return max(wing, smoothstep(1.1, .9, length(p / vec2(.17, .34))));
+// Coups de pinceau emportés par un courant : deux passes décalées, fondues l'une dans l'autre.
+float strokes(vec2 p, vec2 flow, float rate) {
+  float a = fract(t * rate), b = fract(a + .5);
+  return mix(texture(brush, p - flow * a).r, texture(brush, p + .37 - flow * b).r, abs(2. * a - 1.));
 }
-vec3 grain(vec2 p, float cell, vec2 speed) { // une particule par case, décalée au hasard
-  float col = floor(p.x / cell + t * speed.x);
-  vec2 q = vec2(p.x / cell + t * speed.x, p.y / cell + t * speed.y * (.6 + .8 * hash(col + 3.)) + hash(col) * 9.);
-  vec2 k = floor(q); float id = hash(k + 1.7);
-  return vec3((fract(q) - .5 - (vec2(hash(k + 5.1), hash(k + 9.3)) - .5) * .6) * cell, id);
+vec2 stir(vec2 p, vec3 m, float d) { // déplacement de la peinture : vent dans les plantes, puis vagues
+  float gust = noise(vec2(p.x * 2.2 - t * .35, p.y * 1.5 + t * .07));
+  vec2 w = vec2(sin(t * 1.25 + p.x * 9. + noise(p * 7.) * 5.) * .6 + sin(t * 2.3 + p.x * 23. + p.y * 9.) * .4, sin(t * 1.7 + p.x * 15.) * .25) * (.35 + 1.1 * gust) * m.r * .012;
+  float k = mix(34., 9., d); vec2 r = vec2(p.x * k * .7, p.y * k * 3.2);
+  w += (vec2(noise(r + vec2(t * .35, t * .8)), noise(r * 1.3 + vec2(-t * .3, t * .6) + 7.)) - .5) * vec2(.026, .010) * (.35 + d) * m.g;
+  return w + (vec2(noise(p * 9. + t * .34), noise(p * 9. - t * .30 + 31.)) - .5) * .0055; // la matière elle-même respire
+}
+vec3 sea(vec3 a, vec2 p, float m, float d) { // reflets peints : taches de lumière courbes, qui naissent et s'effacent
+  float k = mix(7., 2.4, d); vec2 w = vec2(p.x * k, p.y * k * 2.1), e = vec2(noise(w * 1.6 + t * .10), noise(w * 1.6 - t * .08 + 9.)) - .5;
+  float s = strokes(w * .55 + e * .30, vec2(.12, .07), .06), n = fbm(w * 1.4 + e * 1.8 + vec2(t * .10, t * .16)), h = s * .5 + n * .5;
+  return a * (1. + m * .50 * (h - .5)) + m * LIGHT[land] * smoothstep(.55, .82, h) * (.03 + .20 * dot(a, vec3(.33)));
+}
+vec3 sky(vec3 a, vec2 p, float m, float amount) { // nuages et brume, brossés sur la peinture
+  vec2 w = vec2(p.x * 1.6 - t * .034, p.y * 2.6), e = vec2(fbm(w * 1.3 + vec2(3. + t * .03, 0.)), fbm(w * 1.3 + vec2(9., t * .06)));
+  float n = fbm(w + e * 1.6 + vec2(0., t * .025)), s = strokes(vec2(p.x * 1.1, p.y * 1.7) + e * .55, vec2(.22, .07), .05);
+  n += (s - .5) * .20;
+  a = mix(a, LIGHT[land], smoothstep(.52, .86, n) * m * amount); return mix(a, SHADE[land], smoothstep(.46, .14, n) * m * amount * .75) * (1. + .10 * m * (s - .5));
 }
 void main() {
-  o = vec4(0);
-  vec2 px = c + size * .5, away = abs(c) - size * .5 + 16.;
-  if (length(max(away, 0.)) > 14.5) { o = vec4(.043, .035, .031, 1); return; } // coins arrondis, un peu à l'intérieur du cadre noir
-  float calm = mix(.4, 1., smoothstep(.12, .42, length(c / size * vec2(1.3, 1)))), hit = blow.x; // discret derrière les PV
-  if (land == 0) for (int k = 0; k < 2; k++) { // braises
-    float cell = k == 0 ? 70. : 42.; vec3 g = grain(px + vec2(sin(t * .7 + px.y * .02) * 9., 0), cell, vec2(.05, k == 0 ? .75 : .5));
-    if (g.z > .5) { float r = (k == 0 ? 6. : 3.4) * (.6 + g.z * .6); glow((vec3(1, .75, .3) * star(g.xy, r) + vec3(1, .25, .05) * exp(-dot(g.xy, g.xy) / (r * r * .5)) * .5) * calm * (.7 + .3 * sin(t * 5. + g.z * 40.))); }
+  vec2 e = abs(c) - box * .5 + 14.5; if (length(max(e, 0.)) > 14.5) { o = vec4(0); return; }
+  vec2 q = vec2(c.x * turn.x + c.y * turn.y, c.y * turn.x - c.x * turn.y) / unit / zoom;
+  vec2 p = seen(q, 0); vec3 m = moves(p); float d = depths(p).r; vec2 b = p + stir(p, deep ? m * vec3(1, 0, 1) : m, d);
+  vec3 a = texture(back, fold(page(b))).rgb;
+  if (land == 1) { // mer vue du ciel : houle, écume du rivage, ombres des nuages
+    a = sea(a, p, m.g, d); float shore = m.g * (1. - m.g) * 4.;
+    a = mix(a, vec3(.86, .95, 1), shore * smoothstep(.52, .80, noise(p * vec2(46, 60)) * .45 + noise(p * 12. + t * .12) * .35 + .22 * sin(t * .55 + noise(p * 5.) * 9.)) * .55);
   }
-  if (land == 1 || land == 3) for (int k = 0; k < 3; k++) { // mouettes ou corbeaux, qui volent avec la caméra
-    float n = float(k), go = t * (land == 1 ? 9. : -15.) * (1. + n * .3) + n * 157.;
-    vec2 at = vec2(mod(go, size.x + 140.) - 70., size.y * ((land == 1 ? .19 : .22) + n * (land == 1 ? .06 : .10)) + sin(t * .6 + n * 2.) * (land == 1 ? 5. : 9.));
-    float b = bird(px - at, (land == 1 ? 12. : 15.) + n * 4., sin(t * (5.5 - n * .8) + n));
-    over(land == 1 ? vec3(1) : vec3(.02, .015, .03), b * (land == 1 ? calm : 1.));
+  a = sky(a, p, m.b, land == 0 ? .50 : land == 1 ? .62 : land == 2 ? .34 : land == 3 ? .46 : .55);
+  if (land == 1 || land == 4) a *= 1. - .30 * (1. - m.b) * smoothstep(.45, .75, fbm(vec2(p.x * 1.8 - t * .035, p.y * 2.6 + t * .01)));
+  if (land == 0) a += vec3(.16, .34, .46) * smoothstep(-.02, .22, a.b - a.r) * (.25 + 1.2 * smoothstep(.4, .8, noise(p * 6. + vec2(t * .22, -t * .3)))); // glace qui luit
+  if (land == 4) { // sable soulevé en nappes, soleil qui respire
+    float g = (1. - m.b) * smoothstep(-.20, -.08, p.y), n = fbm(vec2(p.x * 1.7 - t * .16, p.y * 4.) + 1.3 * fbm(p * 2.6 + vec2(-t * .08, 4.))), s = strokes(p * vec2(1., 2.) + n * .4, vec2(.3, .05), .06);
+    a = mix(a, vec3(1, .78, .36), g * smoothstep(.48, .85, n * .8 + s * .2) * .40);
+    vec2 u = (p - vec2(-.03, -.255)) * vec2(1, 1.9); a += vec3(1, .62, .18) * exp(-dot(u, u) * 26.) * (.13 + .07 * sin(t * .5));
   }
-  if (land == 2) { // rayons, lucioles, feuilles
-    vec2 s = px / size; float lane = (s.x - .5 - pan / size.x * .5) / (s.y + .6);
-    float ray = smoothstep(.45, .8, noise(vec2(lane * 9. + t * .05, 1.)) * .6 + noise(vec2(lane * 21. - t * .07, 5.)) * .5);
-    glow(vec3(.75, .9, .35) * ray * .20 * smoothstep(1., .2, s.y));
-    vec3 g = grain(px + vec2(sin(t * .5 + px.y * .03) * 12., 0), 58., vec2(.03, .16));
-    glow(vec3(1, 1, .45) * calm * step(.4, g.z) * (exp(-dot(g.xy, g.xy) / 12.) + .3 * exp(-dot(g.xy, g.xy) / 80.)) * max(0., sin(t * 1.3 + g.z * 50.)));
-    g = grain(px - vec2(sin(t * .8 + px.y * .015) * 22., 0), 96., vec2(-.12, -.42));
-    if (g.z > .4) { vec2 q = rot(sin(t * 1.4 + g.z * 20.) * 1.3 + g.z * 6.) * g.xy; q.x /= .55 + .45 * abs(cos(t * 1.9 + g.z * 30.)); over(mix(vec3(.80, .93, .28), vec3(1, .72, .2), step(.72, g.z)) * (q.x > 0. ? 1. : .72), leaf(q, 12.) * calm); }
+  if (land == 3) { vec2 u = p - vec2(.022, .135); a += vec3(.80, .78, .86) * exp(-dot(u, u) * 42.) * (.10 + .07 * sin(t * .45)); } // lune
+  if (deep) {
+    // Brume entre les deux plans.
+    float y = page(p).y, mist = smoothstep(.40, .72, y) * smoothstep(1.02, .78, y), s = strokes(p * vec2(1., 1.8) + fbm(p * 3.) * .6, vec2(.2, .04), .045);
+    a = mix(a, mix(a, LIGHT[land], .55), mist * smoothstep(.34, .84, fbm(vec2(p.x * 2.3 - t * .09, p.y * 4.) + fbm(p * 3. + t * .05)) + (s - .5) * .2) * .62);
+    vec2 f = seen(q, 1); float h = depths(f).g; vec3 n = moves(f); vec4 v = texture(front, fold(page(f + stir(f, n, h))));
+    v.rgb = mix(v.rgb, sea(v.rgb, f, 1., h), n.g * v.a);
+    v.rgb *= 1. + n.r * step(land == 2 ? .25 : 9., f.y) * .55 * (noise(vec2(f.x * 3.2 - t * .55, f.y * 3.)) - .42); // rafales sur l'herbe
+    a = a * (1. - v.a) + v.rgb;
   }
-  if (land == 3) for (int k = 0; k < 3; k++) { // feux follets
-    float n = float(k); vec2 q = px - size * vec2(.16 + n * .33, .56 + .14 * sin(n * 2.3)) - vec2(sin(t * .5 + n * 2.) * 30., cos(t * .7 + n * 3.) * 16.);
-    q.x += sin(q.y * .25 + t * 4. + n) * 1.6 * step(q.y, 0.); q.y *= q.y < 0. ? .55 : 1.;
-    float d = dot(q, q); glow((vec3(.35, 1, .60) * exp(-d / 240.) * .55 + vec3(.8, 1, .85) * smoothstep(30., 16., d)) * (.75 + .25 * sin(t * 3. + n * 2.)));
-  }
-  if (land == 4) { // vent et poussière d'or
-    for (int k = 0; k < 4; k++) {
-      float n = float(k), T = 3.6 + n * .7, go = t / T + n * .37, id = floor(go), h = hash(id * 3.1 + n), head = fract(go) * 1.7 - .1, x = px.x / size.x;
-      float y = size.y * (.24 + .62 * h) + sin(px.x * .02 + h * 9.) * 9. + sin(px.x * .008 + h * 20.) * 14.;
-      float body = smoothstep(head - .55, head - .1, x) * smoothstep(head, head - .02, x);
-      over(vec3(1, .98, .88), body * calm * .7 * smoothstep(1.5, .5, abs(px.y - y) / (.4 + body)));
-    }
-    vec3 g = grain(px + vec2(0, sin(t + px.x * .02) * 8.), 50., vec2(-.34, .06));
-    glow(vec3(1, .85, .45) * calm * step(.45, g.z) * star(g.xy, 5. * (.6 + .4 * sin(t * 3. + g.z * 40.))));
-  }
-  // Coup de manga : trame de points et lignes de concentration, noires pour une perte, claires pour un gain.
-  if (hit > .01) {
-    float r = length(c / size * vec2(1.64, 1.8)), a = atan(c.y, c.x) / 6.28318 * 84., n = hash(floor(a) + blow.z * 91.), reach = mix(1.35, .34 + n * .5, sqrt(hit));
-    float line = smoothstep(0., .12, (r - reach) * (.35 + n) - abs(fract(a) - .5) * .9 + .12) * step(.25, n);
-    float grid = smoothstep(.06, -.06, length(fract(rot(.785) * c / 7.) - .5) - .62 * smoothstep(.55, 1.5, r) * hit);
-    if (blow.y < 0.) over(vec3(.78, .09, .05), .62 * hit * smoothstep(.2, 1.1, r));
-    over(blow.y < 0. ? vec3(.05, .01, .02) : vec3(1, .99, .82), max(grid * .55, line * .92) * smoothstep(0., .25, hit));
-  }
+  a *= .97 + .05 * sin(t * .31); vec2 z = c / box; a *= 1. - .85 * pow(dot(z, z) * 1.25, 2.);
+  o = vec4(a, 1);
 }`;
-
 let animated = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 try { animated = {on: true, off: false}[localStorage.getItem('magic-pv-anim')] ?? animated; } catch {}
-const canvas = $('sky'), blows = [0, 1, 2, 3].map(() => ({t0: -1e9, dir: 1, force: 0, seed: 0})), trips = [0, 1, 2, 3].map(i => ({road: i * 137, t: i * 41}));
-let gl = null, parts = null, textures = {}, ticking = 0, drawnAt = 0, sharp = 2, slow = 0;
-
-// Coup porté à l'illustration d'un joueur. L'effet tient 0,34 s avant de s'effacer : pendant une série
-// rapide il reste donc affiché au lieu de clignoter (sécurité pour les personnes épileptiques).
-function jolt(i, delta) {
-  const now = performance.now(), b = blows[i], dir = Math.sign(delta);
-  if (now - b.t0 > 700 || b.dir !== dir) { b.seed = Math.random(); b.rise = now; }
-  Object.assign(b, {t0: now, dir, force: Math.abs(delta) >= 10 ? 1 : .72});
-}
-const force = (b, now) => b.force * Math.min(1, (now - b.rise) / 70) * Math.exp(-(Math.max(0, now - b.t0 - 340) / 200)) || 0;
-
-const FIELDS = [['where', 4], ['look', 4], ['rect', 4], ['tint', 4]], STRIDE = 16;
+const canvas = $('sky'), clocks = [0, 1, 2, 3].map(i => i * 17); // temps propre à chaque joueur, pour que deux tableaux ne bougent pas ensemble
+let gl = null, spots = null, textures = {}, ticking = 0, drawnAt = 0, sharp = 2, slow = 0;
 function startGL() {
   gl = canvas.getContext('webgl2', {antialias: false, powerPreference: 'low-power'});
   if (!gl) return false;
-  const corners = gl.createBuffer(), planes = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  const id = gl.createProgram();
+  for (const [type, code] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; out vec2 c; uniform vec2 box; void main() { c = p * box * vec2(.5, -.5); gl_Position = vec4(p, 0, 1); }'], [gl.FRAGMENT_SHADER, PAINTING]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(id, s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
+  }
+  gl.linkProgram(id);
+  if (!gl.getProgramParameter(id, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(id)); return false; }
+  gl.useProgram(id);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const make = (vertex, fragment, fields = []) => {
-    const id = gl.createProgram(), all = {id, planes};
-    for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(id, s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
-    }
-    gl.linkProgram(id);
-    if (!gl.getProgramParameter(id, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(id)); return null; }
-    gl.useProgram(id);
-    all.vao = gl.createVertexArray(); gl.bindVertexArray(all.vao);
-    const at = gl.getAttribLocation(id, 'p');
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, planes);
-    fields.forEach(([name, n], k) => {
-      const spot = gl.getAttribLocation(id, name);
-      gl.enableVertexAttribArray(spot); gl.vertexAttribPointer(spot, n, gl.FLOAT, false, STRIDE * 4, k * 16); gl.vertexAttribDivisor(spot, 1);
-    });
-    for (let k = gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); k--;) { const {name} = gl.getActiveUniform(id, k); all[name] = gl.getUniformLocation(id, name); }
-    gl.uniform1i(all.back, 0); gl.uniform1i(all.plans, 1); gl.uniform1i(all.ground, 2);
-    return all;
-  };
-  parts = [make(QUAD, BACK), make(PLANE_V, PLANE_F, FIELDS), make(QUAD, FRONT)];
+  const at = gl.getAttribLocation(id, 'p');
+  gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  spots = {};
+  for (let k = gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS); k--;) { const {name} = gl.getActiveUniform(id, k); spots[name] = gl.getUniformLocation(id, name); }
+  ['back', 'front', 'card', 'brush'].forEach((name, k) => gl.uniform1i(spots[name], k));
   textures = {};
-  gl.enable(gl.SCISSOR_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  return parts.every(Boolean);
+  gl.enable(gl.SCISSOR_TEST);
+  return true;
 }
 // Texture chargée à la première demande.
 function texture(file, repeat) {
@@ -1035,75 +879,40 @@ function texture(file, repeat) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.generateMipmap(gl.TEXTURE_2D);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, repeat ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     slot.ready = true;
   };
   img.src = `art/${file}`;
   return slot;
 }
-// Plans visibles depuis la position actuelle. Le hasard dépend du numéro du plan : le décor est infini, mais stable.
-const rand = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-const between = ([a, b], k) => a + (b - a) * k;
-function planesOf(s, road, camX, half) {
-  const {layers, far} = TRIPS[s], plan = PLANS[LANDS[s].art], out = [];
-  layers.forEach((L, k) => {
-    for (let n = Math.ceil((road + .3) / L.gap); n * L.gap < road + far; n++) {
-      const r = q => rand(n * 1.37 + k * 31.7 + q * 7.9 + s * 3.1), z = n * L.gap - road, tall = between(L.tall, r(1)), y = L.y || 0, side = n % 2 ? 1 : -1;
-      if (L.mist) { out.push([(r(2) < .5 ? -1 : 1) * between(L.x, r(3)), y, z, tall * L.wide, tall, 1, 0, 0, r(4), r(5), -1, -1, ...L.mist]); continue; }
-      const [u0, v0, u1, v1, ratio] = plan[L.of[Math.floor(r(2) * L.of.length)]], w = tall * ratio;
-      if (L.row) { const wide = 2 * half * z + 1.5; out.push([camX, y, z, wide, tall, wide / w, (camX - wide / 2) / w + r(3) * 9, L.wind || 0, u0, v0, u1, v1, 0, 0, 0, -1]); continue; }
-      const x = side * between(L.x, r(3)), flip = L.face ? side > 0 : r(4) > .5, a = flip ? u1 : u0, b = flip ? u0 : u1;
-      if (L.shore) out.push([x, y - tall * .035, z + .01, w * 1.05, tall * 1.06, 1, 0, 0, a, v0, b, v1, .80, .95, 1, .75]);
-      out.push([x, y, z, w, tall, 1, 0, L.wind || 0, a, v0, b, v1, 0, 0, 0, -1]);
-      // Une touffe est doublée de l'autre côté du chemin, pour un tapis plus dense.
-      if (L.tuft) out.push([-x * 1.3, y, z + .3, w, tall, 1, 0, L.wind || 0, b, v0, a, v1, 0, 0, 0, -1]);
-    }
-  });
-  return out.filter(p => Math.abs(p[0] - camX) - p[3] / 2 < half * p[2] * 1.25 + .5).sort((a, b) => b[2] - a[2]);
-}
 function tick(now) {
   ticking = requestAnimationFrame(tick);
-  if (now - drawnAt < 30 || now < rolling || document.querySelector('dialog[open]')) return; // 30 images par seconde suffisent, et ménagent la batterie
+  if (now - drawnAt < 30 || now < rolling || document.querySelector('dialog[open]:not(.leave)')) return; // 30 images par seconde suffisent, et ménagent la batterie
   const gap = now - drawnAt, dt = Math.min(gap, 100) / 1000;
   drawnAt = now;
   // Téléphone trop lent : on réduit la finesse, puis on revient aux images fixes.
   if (gap < 1000) slow = Math.max(0, slow + (gap > 60 ? 1 : -1));
   if (slow > 25) { slow = 0; if (sharp > 1) sharp -= .5; else { stopArt(); return; } }
-  const list = game.players.map((_, i) => { const {art} = LANDS[who[i].scene]; return [texture(`${art}-fond.jpg`), texture(`${art}-plans.webp`), texture('plaine-sol.jpg', true)]; });
+  const list = game.players.map((_, i) => { const s = who[i].scene, {art} = LANDS[s]; return [texture(`${art}-fond.webp`), texture(`${art}-${FRONTS[s] ? 'avant' : 'fond'}.webp`), texture(`${art}-carte.webp`), texture('touches.webp', true)]; });
   if (!list.flat().every(x => x.ready)) return;
   const area = canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, sharp);
   const w = Math.round(area.width * k), h = Math.round(area.height * k);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   game.players.forEach((q, i) => {
-    const r = $(`p-${i}`).getBoundingClientRect(), [angle] = LAYOUT[game.players.length][i], a = angle * Math.PI / 180, side = angle % 180 !== 0;
+    const r = $(`p-${i}`).getBoundingClientRect(), [angle] = LAYOUT[game.players.length][i], a = angle * Math.PI / 180, upright = angle % 180 !== 0;
     const x = Math.round((r.left - area.left) * k), y = Math.round((area.bottom - r.bottom) * k), W = Math.round(r.width * k), H = Math.round(r.height * k);
     gl.viewport(x, y, W, H); gl.scissor(x, y, W, H);
-    const s = who[i].scene, T = TRIPS[s], me = trips[i], hit = force(blows[i], now);
-    // Un gain lance la caméra en avant, une perte la repousse. Un joueur éliminé s'arrête.
-    if (!loss(q)) { me.t += dt; me.road += T.speed * dt * (1 + hit * (blows[i].dir > 0 ? 2.5 : -2.4)); }
-    const {t, road} = me, across = side ? r.height : r.width, high = side ? r.width : r.height, f = .74 * Math.sqrt(across * high);
-    const shake = blows[i].dir < 0 ? hit * hit * high * .02 : 0;
-    const camX = T.sway * Math.sin(t * .21) + T.sway * .4 * Math.sin(t * .47), camY = T.h[0] + T.h[1] * Math.sin(t * .13) + (T.bob || 0) * Math.sin(t * 5.2);
-    const lean = -T.roll * Math.cos(t * .21), pan = -f * .10 * Math.cos(t * .21) + Math.sin(now * .071) * shake;
-    const sky = high * T.horizon + high * .02 * Math.sin(t * .17) + Math.cos(now * .059) * shake;
-    const share = p => {
-      gl.useProgram(p.id); gl.bindVertexArray(p.vao);
-      gl.uniform2f(p.box, r.width, r.height); gl.uniform2f(p.turn, Math.cos(a), Math.sin(a)); gl.uniform2f(p.size, across, high);
-      gl.uniform2f(p.cam, camX, camY); gl.uniform2f(p.bend, Math.cos(lean), Math.sin(lean));
-      gl.uniform1f(p.f, f); gl.uniform1f(p.sky, sky); gl.uniform1f(p.pan, pan); gl.uniform1f(p.t, t % 3600); gl.uniform1i(p.land, s);
-    };
+    if (!loss(q)) clocks[i] += dt; // le tableau d'un joueur éliminé s'arrête
+    const s = who[i].scene, t = clocks[i], across = upright ? r.height : r.width, high = upright ? r.width : r.height, unit = Math.max(across, high / TALL);
+    const [gx, gy, zoom, dolly] = walk(PATHS[s], t), room = [.5 - across / unit / zoom / 2, TALL / 2 - high / unit / zoom / 2].map(v => Math.max(0, v - .012));
+    const gaze = [gx * room[0], gy * room[1]];
+    gl.uniform2f(spots.box, r.width, r.height); gl.uniform2f(spots.turn, Math.cos(a), Math.sin(a)); gl.uniform1f(spots.unit, unit);
+    gl.uniform2f(spots.gaze, ...gaze); gl.uniform2f(spots.side, gaze[0] * .22 + .014 * Math.sin(t * .19), gaze[1] * .10 + .008 * Math.sin(t * .23));
+    gl.uniform1f(spots.zoom, zoom); gl.uniform1f(spots.dolly, dolly); gl.uniform1f(spots.t, t % 7200); gl.uniform1i(spots.land, s); gl.uniform1i(spots.deep, FRONTS[s]);
     list[i].forEach((slot, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, slot.id); });
-    const [back, plane, front] = parts;
-    gl.disable(gl.BLEND);
-    share(back); gl.uniform1f(back.road, road % 5000); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.enable(gl.BLEND);
-    const all = planesOf(s, road, camX, across / 2 / f);
-    share(plane); gl.uniform2f(plane.depth, T.far, T.haze);
-    gl.bindBuffer(gl.ARRAY_BUFFER, plane.planes); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(all.flat()), gl.DYNAMIC_DRAW);
-    for (const mirror of T.water ? [1, 0] : [0]) { gl.uniform1f(plane.mirror, mirror); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, all.length); }
-    share(front); gl.uniform3f(front.blow, hit, blows[i].dir, blows[i].seed); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   });
   document.body.classList.add('moving');
 }
@@ -1113,7 +922,7 @@ function stopArt() {
 }
 function playArt() {
   stopArt();
-  if (!animated || document.hidden || !PLANS.foret || !(gl && !gl.isContextLost() || startGL())) return;
+  if (!animated || document.hidden || !(gl && !gl.isContextLost() || startGL())) return;
   drawnAt = performance.now(); ticking = requestAnimationFrame(tick);
 }
 document.addEventListener('visibilitychange', playArt);
@@ -1205,14 +1014,37 @@ async function keep(file, onBytes) {
   return new Response(blob);
 }
 const HEAVY = {'vosk.js': 5804767, 'fr.tar.gz': 46004187};
+// Moteur et modèle de reconnaissance. Déjà sur l'appareil, ils se chargent dès l'ouverture : le mage est prêt quand on le touche.
+let brain = null;
+function loadBrain() {
+  return brain ??= (async () => {
+    let got = 0;
+    const total = HEAVY['vosk.js'] + HEAVY['fr.tar.gz'], count = n => { got += n; ears.progress = got / total; hear(); };
+    if (!window.Vosk) {
+      const src = URL.createObjectURL(new Blob([await (await keep('vosk.js', count)).blob()], {type: 'text/javascript'}));
+      await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), {src, onload: ok, onerror: no})));
+      URL.revokeObjectURL(src);
+    }
+    if (!known()) await keep('fr.tar.gz', count);
+    const model = await window.Vosk.createModel(VOICE + 'fr.tar.gz', -2);
+    // Le moteur garde désormais sa propre copie, décompressée : l'archive peut partir.
+    try { localStorage.setItem('magic-voix', '1'); (await caches.open(STORE)).delete(VOICE + 'fr.tar.gz'); navigator.storage?.persist?.(); } catch {}
+    return model;
+  })();
+}
+const known = () => { try { return localStorage.getItem('magic-voix') === '1'; } catch { return false; } };
 async function openEars() {
   const id = quest, late = () => id !== quest;
+  let stream = null;
   ears.state = 'load';
+  const model = loadBrain();
+  model.catch(() => {});
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
-    ears.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
   } catch { if (!late()) { ears.state = 'denied'; hear(); } return; }
-  if (late()) { closeEars(); return; }
+  if (late()) { stream.getTracks().forEach(t => t.stop()); return; }
+  ears.stream = stream;
   try {
     const ctx = audio(true);
     // Le micro est lu par blocs de 2048 échantillons (43 ms à 48 kHz).
@@ -1222,27 +1054,15 @@ async function openEars() {
     })`;
     const url = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
     await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    if (late()) return;
     const tap = new AudioWorkletNode(ctx, 'tap'), quiet = ctx.createGain();
     quiet.gain.value = 0;
-    ctx.createMediaStreamSource(ears.stream).connect(tap).connect(quiet).connect(ctx.destination);
+    ctx.createMediaStreamSource(stream).connect(tap).connect(quiet).connect(ctx.destination);
     tap.port.onmessage = e => sample(e.data, ctx.sampleRate);
     ears.tap = tap;
-    let got = 0;
-    const total = HEAVY['vosk.js'] + HEAVY['fr.tar.gz'], count = n => { got += n; ears.progress = got / total; hear(); };
-    if (!window.Vosk) {
-      const src = URL.createObjectURL(new Blob([await (await keep('vosk.js', count)).blob()], {type: 'text/javascript'}));
-      await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), {src, onload: ok, onerror: no})));
-      URL.revokeObjectURL(src);
-    }
-    let ready = false;
-    try { ready = localStorage.getItem('magic-voix') === '1'; } catch {}
-    if (!ready) await keep('fr.tar.gz', count);
-    if (late()) { closeEars(); return; }
-    const model = await window.Vosk.createModel(VOICE + 'fr.tar.gz', -2);
-    if (late()) { model.terminate(); closeEars(); return; }
-    ears.model = model;
-    // Le moteur garde désormais sa propre copie, décompressée : l'archive peut partir.
-    try { localStorage.setItem('magic-voix', '1'); (await caches.open(STORE)).delete(VOICE + 'fr.tar.gz'); navigator.storage?.persist?.(); } catch {}
+    const ready = await model;
+    if (late()) return;
+    ears.model = ready;
     ears.state = 'ready';
     ears.start?.();
   } catch (e) { console.warn(e); if (!late()) ears.state = 'broken'; }
@@ -1251,7 +1071,7 @@ async function openEars() {
 function closeEars() {
   ears.stream?.getTracks().forEach(t => t.stop());
   if (ears.tap) { ears.tap.port.onmessage = null; ears.tap.disconnect(); }
-  ears.model?.terminate();
+  brain?.then(m => m.terminate()).catch(() => {}); brain = null;
   Object.assign(ears, {state: 'off', model: null, stream: null, rec: null, tap: null, start: null, tape: [], level: 0});
   if (navigator.audioSession) navigator.audioSession.type = 'ambient';
 }
@@ -1308,6 +1128,8 @@ function drawSeats(n, current) {
     return `<i class="${wide ? 'wide' : ''}${i === current ? ' now' : ''}" style="--c:${land.color};--l:${land.light}">${i < current || current === undefined ? pip(who[i].scene) : i + 1}</i>`;
   }).join('') : '';
 }
+// Sous-titre du mage : les mots apparaissent à mesure qu'il parle, dans sa langue à lui.
+function caption(text) { $('ask').innerHTML = text.split(' ').map((w, k) => `<span style="animation-delay:${k * .13}s"></span>`).join(' '); $('ask').querySelectorAll('span').forEach((e, k) => { e.textContent = text.split(' ')[k]; }); }
 const button = (label, value, extra = '') => `<button type="button" data-answer="${value}" ${extra}>${label}</button>`;
 // Pose une question et attend la réponse, par la voix ou par un bouton.
 function ask({kind, i, wrong = new Set()}, lines, taken) {
@@ -1316,7 +1138,7 @@ function ask({kind, i, wrong = new Set()}, lines, taken) {
     let stop = null, misses = 0;
     const end = value => { if (settle !== end) return; settle = null; stop?.(); hush(); ears.start = null; hear(); resolve(value); };
     settle = end;
-    $('ask').textContent = kind === 'count' ? 'Combien de joueurs êtes-vous\u00a0?' : kind === 'name' ? `Joueur ${i + 1}, quel est votre nom\u00a0?` : `${who[i].name || `Joueur ${i + 1}`}, quel est votre environnement\u00a0?`;
+    caption(kind === 'count' ? (lines[0] === 'accueil' ? 'Bienvenue, voyageurs. ' : '') + 'Combien de joueurs êtes-vous\u00a0?' : kind === 'name' ? `Joueur ${i + 1}, quel est votre nom\u00a0?` : `${who[i].name || `Joueur ${i + 1}`}, quel est votre environnement\u00a0?`);
     $('replies').className = kind;
     $('replies').innerHTML = kind === 'count' ? [1, 2, 3, 4].map(n => button(n, n)).join('') :
       kind === 'land' ? LANDS.map((l, s) => button(`${pip(s)}<span>${l.name}</span>`, s, `style="${look(l)}"${taken.includes(s) ? ' disabled' : ''}`)).join('') :
@@ -1354,15 +1176,15 @@ async function converse() {
   mage.dataset.met = 1;
   audio();
   openEars();
-  let steps = [{kind: 'count'}], k = 0, back = false, lead = [];
+  let steps = [{kind: 'count'}], k = 0, back = false;
   while (k < steps.length) {
     const step = steps[k], {kind, i} = step, n = game.players.length;
     const taken = who.slice(0, i || 0).map(w => w.scene);
     drawSeats(k ? n : 0, i);
     const line = kind === 'count' ? (first && !back ? 'accueil' : 'nombre') : kind === 'name' ? `nom${i + 1}` : i || back ? 'decor2' : 'decor';
-    const value = await ask(step, [...(back ? ['retour'] : lead), line], taken);
+    const value = await ask(step, [...(back ? ['retour'] : []), line], taken);
     if (id !== quest) return;
-    lead = []; back = value === RETRY;
+    back = value === RETRY;
     if (back) {
       if (kind === 'land') (steps[k - 1].wrong ??= new Set()).add(who[i].name.toLowerCase()); // ce nom était faux : ne plus le proposer
       k = Math.max(0, k - 1);
@@ -1376,36 +1198,37 @@ async function converse() {
       const other = who.find((w, j) => j > i && w.scene === value); // les terrains restent tous différents
       if (other) other.scene = who[i].scene;
       who[i].scene = value;
-      lead = [`terrain${value}`];
     }
     saveWho(); build();
     k++;
   }
   drawSeats(game.players.length);
-  $('ask').textContent = 'Que la partie commence\u00a0!';
+  caption('Que la partie commence\u00a0!');
   $('replies').innerHTML = ''; $('mage-back').hidden = true;
   closeEars(); hear();
-  await say(...lead, 'fin');
+  await say('fin');
   if (id === quest) { play('start'); leave(); }
 }
 function meet() {
   if (mage.open) return;
   quest++;
-  $('ask').textContent = 'Barrin vous attend';
+  caption('Un mage vous attend');
   $('heard').textContent = '';
-  let known = false;
-  try { known = localStorage.getItem('magic-voix') === '1'; } catch {}
+  if (known()) loadBrain().catch(() => {});
   $('replies').className = 'door';
-  $('replies').innerHTML = `<button type="button" class="go" id="mage-go">Parler au mage</button>${known ? '' : '<p>La première fois, 52 Mo sont téléchargés : préférez le Wi-Fi. Votre voix reste dans le téléphone.</p>'}`;
+  $('replies').innerHTML = `<button type="button" class="go" id="mage-go">Parler au mage</button>${known() ? '' : '<p>La première fois, 52 Mo sont téléchargés : préférez le Wi-Fi. Votre voix reste dans le téléphone.</p>'}`;
   $('mage-back').hidden = true;
   drawSeats(0);
   mage.showModal();
   $('mage-go').focus({preventScroll: true});
   wake();
 }
+// Le mage se consume et laisse la place à la table.
 function leave() {
+  if (mage.classList.contains('leave')) return;
   mage.classList.add('leave');
-  setTimeout(() => { mage.classList.remove('leave'); mage.close(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700);
+  spirit.gone = performance.now();
+  setTimeout(() => { mage.close(); mage.classList.remove('leave'); }, animated && spirit.gl ? 1500 : 0);
 }
 mage.addEventListener('close', () => { quest++; settle = null; hush(); closeEars(); sleep(); build(); });
 mage.addEventListener('click', e => {
@@ -1427,7 +1250,7 @@ $('call').addEventListener('click', () => { setup.close(); meet(); });
 const PORTRAIT = `#version 300 es
 precision highp float;
 in vec2 c; out vec4 o; // c : pixels depuis le coin haut gauche
-uniform sampler2D back, plan; uniform vec2 size; uniform float t, voice, ear, near;
+uniform sampler2D back, plan; uniform vec2 size; uniform float t, voice, ear, near, gone;
 const vec2 ART = vec2(571, 460);
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1473,7 +1296,10 @@ void main() {
     float r = (i == 0 ? 2.1 : 1.4) * (.6 + hash(id + 2.) * .8); a += step(.45, hash(id + 1.7)) * (vec3(1, .8, .4) * smoothstep(r, r * .4, length(p)) + vec3(1, .3, .05) * exp(-dot(p, p) / (r * r * 7.)) * .5);
   }
   vec2 v = c / size - vec2(.5, .3); a *= 1. - .55 * smoothstep(.35, .95, length(v * vec2(1.1, .9)));
-  o = vec4(mix(a, vec3(.043, .035, .031), smoothstep(.50, .70, c.y / size.y)), 1);
+  a = mix(a, vec3(.043, .035, .031), smoothstep(.50, .70, c.y / size.y));
+  // Disparition : la peinture brûle à partir du bas, avec un liseré de braise.
+  float burn = fbm(c * .022) * .55 + fbm(c * .09 + 4.) * .15 + (1. - c.y / size.y) * .45, line = gone * 1.35 - .12, keep = smoothstep(line, line + .035, burn), edge = gone > 0. ? exp(-abs(burn - line - .02) * 34.) : 0.;
+  o = vec4((a + vec3(1, .42, .08) * edge * 1.4) * keep + vec3(1, .5, .12) * edge * (1. - keep) * .7, max(keep, edge * .7 * (1. - keep)));
 }`;
 const spirit = {gl: null, raf: 0, t: 0, last: 0};
 function wake() {
@@ -1500,8 +1326,9 @@ function wake() {
       img.src = `art/${file}`;
     });
   }
-  for (const n of ['size', 't', 'voice', 'ear', 'near', 'back', 'plan']) u[n] = g.getUniformLocation(id, n);
+  for (const n of ['size', 't', 'voice', 'ear', 'near', 'gone', 'back', 'plan']) u[n] = g.getUniformLocation(id, n);
   g.uniform1i(u.back, 0); g.uniform1i(u.plan, 1);
+  spirit.gone = 0;
   const wave = new Uint8Array(1024), begin = performance.now();
   const frame = now => {
     spirit.raf = requestAnimationFrame(frame);
@@ -1517,6 +1344,7 @@ function wake() {
     if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
     g.viewport(0, 0, W, H);
     g.uniform2f(u.size, W / k, H / k); g.uniform1f(u.t, spirit.t); g.uniform1f(u.voice, animated ? mouth.level : 0); g.uniform1f(u.ear, listening);
+    g.uniform1f(u.gone, spirit.gone ? Math.min(1, (now - spirit.gone) / 1400) : 0);
     g.uniform1f(u.near, 1 + .16 * Math.exp(-(now - begin) / 900)); // il s'avance à l'ouverture
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
   };

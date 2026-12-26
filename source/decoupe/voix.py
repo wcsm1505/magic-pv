@@ -6,25 +6,20 @@ import numpy as np, sherpa_onnx as so, soundfile as sf
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
 OUT = Path(__file__).resolve().parent.parent / 'voix'
+# Le mage parle une langue inventée ; le sens est donné par les sous-titres de l'application (source/index.html).
 LINES = {
-    'accueil': 'Bienvenue, voyageurs. Je suis Barrin, maître des sorciers. Dites-moi, combien de joueurs êtes-vous ?',
-    'nombre': 'Combien de joueurs êtes-vous ?',
-    'nom1': 'Joueur numéro un, quel est votre nom ?',
-    'nom2': 'Joueur numéro deux, quel est votre nom ?',
-    'nom3': 'Joueur numéro trois, quel est votre nom ?',
-    'nom4': 'Joueur numéro quatre, quel est votre nom ?',
-    'decor': 'Et quel est votre environnement ? La montagne, l’île, la forêt, le marais, ou la plaine ?',
-    'decor2': 'Et quel est votre environnement ?',
-    'terrain0': 'La montagne. Que le feu vous accompagne.',
-    'terrain1': 'L’île. Que la sagesse vous guide.',
-    'terrain2': 'La forêt. Que la nature vous protège.',
-    'terrain3': 'Le marais. Les ombres vous obéissent.',
-    'terrain4': 'La plaine. Que la lumière vous éclaire.',
-    'pris': 'Ce terrain est déjà pris. Choisissez-en un autre.',
-    'pardon': 'Je n’ai pas compris. Répétez, je vous prie.',
-    'ecoute': 'Je vous écoute.',
-    'retour': 'Très bien, recommençons.',
-    'fin': 'Tout est prêt. Que la partie commence !',
+    'accueil': 'Achkar, vénn dora! Koriel tann, oumbraï?',
+    'nombre': 'Koriel tann, oumbraï?',
+    'nom1': 'Vaël orinn, domé?',
+    'nom2': 'Zoun orinn, domé?',
+    'nom3': 'Trell orinn, domé?',
+    'nom4': 'Kvar orinn, domé?',
+    'decor': 'Mélioun sathrem, élidor kaï?',
+    'decor2': 'Sathrem, élidor kaï?',
+    'pris': 'Nakh! Tal élidor vorénn.',
+    'pardon': 'Hmm. Skoulann?',
+    'retour': 'Ha, zéphir.',
+    'fin': 'Achkar mélioun! Dorann vaël!',
 }
 DEEP = 27 / 32  # lecture ralentie : voix plus grave (134 → 113 Hz) et timbre d'un homme plus grand
 
