@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Compteur PV Magic</title>
-<meta name="claude:search" content="Compteur de points de vie pour Magic: The Gathering, de 2 à 4 joueurs, en Classique (20 PV) ou Commander (40 PV). On touche un panneau pour changer les PV. Paysages illustrés fixes et sons, noms des joueurs, poison, énergie, taxe et blessures de commandant, dés, historique avec courbe des PV. Life counter, life tracker, MTG.">
+<meta name="claude:search" content="Compteur de points de vie pour Magic: The Gathering, de 2 à 4 joueurs, en Classique (20 PV) ou Commander (40 PV). On touche un panneau pour changer les PV. Paysages illustrés fixes et sons, noms des joueurs, poison, énergie, taxe et blessures de commandant, roulette pour le premier joueur, historique avec courbe des PV. Life counter, life tracker, MTG.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magic PV">
@@ -40,7 +40,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
   box-shadow:inset 0 0 0 3px #0b0807,inset 0 0 0 5px var(--l),inset 0 0 0 6px #0b0807aa,inset 0 0 46px #000a}
 .low .frame::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 50px 4px #ff1f1fb3}
 .out .frame::after{display:none}
-.panel.lit .frame{box-shadow:inset 0 0 0 9px #ffd25a,inset 0 0 60px #ffd25a}
+.panel.lit .frame{box-shadow:inset 0 0 0 5px #ffd25a}
+.panel.lit.pick .frame{box-shadow:inset 0 0 0 9px #ffd25a,inset 0 0 60px #ffd25a}
 .panel.won .frame{box-shadow:inset 0 0 0 5px #ffd25a,inset 0 0 90px #ffc23a}
 .cracks{position:absolute;inset:0;width:100%;height:100%;stroke:#fff;stroke-width:1.6;opacity:0}
 .out .cracks{opacity:.5}
@@ -83,12 +84,6 @@ dialog{width:min(420px,calc(100% - 32px));border:2px solid #d9a441;border-radius
 .row input::placeholder{color:#ffffff8c}
 .row button{height:46px;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1.5px var(--l)}
 .part{margin:0 0 6px}
-#result{height:150px;display:grid;place-items:center;position:relative;margin-bottom:16px;font-weight:800;font-size:46px;text-shadow:0 2px 6px #000}
-#result svg{position:absolute;left:50%;top:0;height:150px;width:150px;margin-left:-75px;stroke:none}
-#result span{position:relative}
-.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-.choices button{height:52px;border-radius:12px;background:#ffffff1a}
-.choices button:active{background:#ffffff40}
 #legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:6px;font-size:17px;min-height:22px}
 #legend i{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--k);margin-right:6px;vertical-align:middle}
 #legend b{font-variant-numeric:tabular-nums}
@@ -137,13 +132,6 @@ fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
     <claude-share></claude-share>
   </form>
 </dialog>
-<dialog id="dice" aria-labelledby="dice-title">
-  <h1 id="dice-title">Dés</h1>
-  <div id="result" aria-live="polite"></div>
-  <div class="choices"><button id="roll-20">D20</button><button id="roll-6">D6</button><button id="roll-2">Pile ou face</button></div>
-  <button class="go" id="roll-first">Tirer le premier joueur</button>
-  <button class="back" data-close>Fermer</button>
-</dialog>
 <dialog id="history" aria-labelledby="history-title">
   <h1 id="history-title">Historique</h1>
   <p class="part" id="length"></p>
@@ -156,10 +144,10 @@ fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
 {
 const START = {standard: 20, commander: 40};
 const POISON = 10, COMMANDER = 21, HISTORY = 200, KEY = 'magic-pv';
-// Un décor par indice : volcan, océan, forêt, château, plaine.
+// Un décor par indice : volcan, océan, forêt, marais, plaine.
 const COLORS = ['#b83833', '#2961ad', '#297a4d', '#73479e', '#8a6310'];
 const LINES = ['#d6440a', '#2474d8', '#02d60c', '#e08cf4', '#f8eba6']; // courbes, contrôlées pour les daltoniens
-const SCENE_NAMES = ['Volcan', 'Océan', 'Forêt', 'Château', 'Plaine'];
+const SCENE_NAMES = ['Volcan', 'Océan', 'Forêt', 'Marais', 'Plaine'];
 const icon = (d, box = 24) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"><path d="${d}"/></svg>`;
 const MINUS = icon('M5 12h14'), PLUS = icon('M5 12h14M12 5v14'), CLOSE = icon('M6 6l12 12M18 6L6 18');
 const DROP = icon('M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z');
@@ -232,29 +220,33 @@ function forest() {
   ${fern(120, 268, .9, '#2f8a4c')}${fern(286, 270, 1, '#2f8a4c')}${fern(70, 282, 1.1, '#174f34')}${fern(338, 284, 1.2, '#174f34')}
   ${shroom(152, 270, .9)}${shroom(176, 276, .6)}${shroom(254, 274, .75)}`;
 }
-function castle() {
-  const r = seeded(23);
-  const tower = (x, y, w) => `<path fill="#150a2b" d="M${x} 280V${y}h${w}v${280 - y}z"/><path fill="#2a1650" d="M${x} 280V${y}h${w * .35}v${280 - y}z"/>
-    <path fill="#150a2b" d="M${x - 5} ${y + 2}h${w + 10}v-9h-${w + 10}z"/><path fill="#3f1f72" d="M${x - 6} ${y - 7}L${x + w / 2} ${y - 7 - w * 1.7}L${x + w + 6} ${y - 7}z"/><path fill="#241045" d="M${x + w * .45} ${y - 7}L${x + w / 2} ${y - 7 - w * 1.7}L${x + w + 6} ${y - 7}z"/>`;
-  const light = (x, y) => `<path fill="#ffd76a" d="M${x} ${y}v-8q3.5-7 7 0v8z"/>`;
-  const bat = (x, y, s) => `<path fill="#120824" transform="translate(${x} ${y}) scale(${s})" d="M0 0q-3-5-5-1-10-12-24-7 8 3 8 10 7-4 11 3 5-5 10 2 5-7 10-2 4-7 11-3 0-7 8-10-14-5-24 7-2-4-5 1z"/>`;
-  return `<defs>${lin('c1', [0, '#0d0624'], [.5, '#43237c'], [.9, '#c06fbd'])}${glow('c2', '#e9d4ff')}</defs>
-  <path fill="url(#c1)" d="M0 0h400v280H0z"/>
-  <g fill="#fff">${many(38, () => `<circle cx="${(r() * 400).toFixed(1)}" cy="${(r() * 130).toFixed(1)}" r="${(.5 + r() * 1.2).toFixed(1)}"/>`)}</g>
-  <circle cx="312" cy="78" r="105" fill="url(#c2)" opacity=".65"/><circle cx="312" cy="78" r="42" fill="#f4e8ff"/>
-  <g fill="#d9c2ee"><circle cx="298" cy="66" r="9"/><circle cx="326" cy="90" r="12"/><circle cx="322" cy="58" r="5"/><circle cx="300" cy="96" r="5"/></g>
-  <path fill="#7a43a5" d="M0 214q50-40 100-20t90-14 90 10 120-30v120H0z"/>
-  <g fill="#e2a6dc" opacity=".28"><ellipse cx="250" cy="208" rx="150" ry="12"/><ellipse cx="90" cy="222" rx="140" ry="10"/></g>
-  <path fill="#4a2380" d="M0 246q80-50 160-26t120 2 120-16v74H0z"/>
-  <path fill="#150a2b" d="M20 280V168h112v112z"/><path fill="#2a1650" d="M20 168h112v8H20z"/><path fill="#150a2b" d="M20 168v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h10v8h10v-8h12v8z"/>
-  ${tower(4, 128, 28)}${tower(54, 88, 34)}${tower(112, 142, 24)}
-  ${light(66, 118)}${light(66, 146)}${light(14, 156)}${light(120, 170)}${light(42, 200)}${light(94, 200)}
-  <path fill="#0c0519" d="M62 280v-32q10-16 20 0v32z"/>
-  <g fill="none" stroke="#0e0620" stroke-linecap="round"><path stroke-width="13" d="M352 280c-6-40 10-56 4-96"/><path stroke-width="6" d="M356 214q-8-26-36-32M355 192q0-28 22-46M356 226q18-20 38-20"/><path stroke-width="3" d="M334 190q-6-16-22-18M370 158q-6-14-2-26M372 154q12-2 20-14M380 210q8-10 18-26M326 184q-10 4-16 12"/></g>
-  <path fill="#0e0620" d="M0 268q70-22 160-8t240-10v30H0z"/>
-  <g fill="#c79ae6" opacity=".22"><ellipse cx="180" cy="262" rx="130" ry="8"/><ellipse cx="320" cy="250" rx="90" ry="7"/></g>
-  <g fill="#0e0620"><path d="M196 264v-16q7-10 14 0v16zM226 268v-10h-5v-5h5v-7h5v7h5v5h-5v10z"/></g>
-  ${bat(236, 40, .8)}${bat(262, 62, .55)}${bat(206, 28, .5)}${bat(366, 46, .7)}`;
+function swamp() {
+  const r = seeded(31);
+  // Mousse qui pend des branches.
+  const moss = (x0, x1, y, h, c, n) => `<path fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" d="${many(n, k => `M${(x0 + (x1 - x0) * k / (n - 1)).toFixed(1)} ${(y + r() * 8).toFixed(1)}q${(r() * 6 - 3).toFixed(1)} ${(h * .4).toFixed(1)} 0 ${(h * (.35 + r() * .8)).toFixed(1)}`)}"/>`;
+  const far = (x, w, c) => `<path fill="${c}" d="M${x - w * 2} 196q${w * 1.4} -14 ${w * 1.5} -60T${x - w * .4} -5h${w}q${-w * .2} 80 ${w * .1} 140t${w * 1.7} 61z"/>`;
+  const wisp = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${22 * s}" fill="url(#c3)"/><circle cx="${x}" cy="${y}" r="${5 * s}" fill="#f4ffd0"/>`;
+  const lily = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="22" ry="6" fill="#0b0a18"/><path fill="#5f8a4a" d="M0 0L21-3A22 6.5 0 1 1 12-6z"/></g>`;
+  const reed = (x, h, a) => `<g transform="translate(${x} 284) rotate(${a})"><path stroke="#0d0a1a" stroke-width="3" d="M0 0v-${h}"/><rect x="-4.5" y="-${h}" width="9" height="26" rx="4.5" fill="#6b4128"/><path fill="#0d0a1a" d="M-3 0q-4-${h * .4} -20-${h * .7} 22 ${h * .2} 26 ${h * .7}z"/></g>`;
+  return `<defs>${lin('c1', [0, '#1b1236'], [.4, '#59407f'], [.7, '#b795b5'])}${lin('c2', [0, '#7d6791'], [.3, '#3d315c'], [1, '#120e22'])}${glow('c3', '#b8ff6a')}${glow('c4', '#f6e3f5')}</defs>
+  <path fill="url(#c1)" d="M0 0h400v280H0z"/><circle cx="262" cy="72" r="110" fill="url(#c4)" opacity=".7"/><circle cx="262" cy="72" r="27" fill="#fbeef6"/>
+  ${[128, 176, 226, 296, 330].map((x, k) => far(x, 6 + k % 2 * 3, '#80659a')).join('')}
+  <path fill="#80659a" d="M90 186q60-16 130-6t130-4v24H90z"/>
+  ${[106, 306].map(x => far(x, 12, '#4e3a70')).join('')}
+  <path fill="url(#c2)" d="M0 190q100-8 200-2t200-2v94H0z"/>
+  <g fill="#c9b2d2" opacity=".5"><ellipse cx="262" cy="200" rx="34" ry="3"/><ellipse cx="256" cy="211" rx="24" ry="2.5"/><ellipse cx="266" cy="222" rx="30" ry="2.5"/><ellipse cx="258" cy="234" rx="16" ry="2"/></g>
+  <g fill="#eadcec" opacity=".3"><ellipse cx="200" cy="184" rx="170" ry="10"/><ellipse cx="90" cy="200" rx="110" ry="7"/><ellipse cx="330" cy="206" rx="100" ry="6"/></g>
+  <path fill="#1a1230" d="M50 206C62 156 44 106 58-6h36C84 104 98 156 94 204c12 16 32 26 46 58l-14 2c-12-20-26-32-38-34 4 16 8 28 6 42H80c0-16-4-28-10-38-14 6-24 20-32 38H22c6-28 16-48 28-66z"/>
+  <path fill="#3a2a5c" d="M58-6h12C58 104 74 156 62 208c-10 16-20 34-26 64H22c6-28 16-48 28-66C62 156 44 106 58-6z"/>
+  <path fill="#1a1230" d="M392 210c-14-44 4-92-10-216h26v290h-26c-2-20-10-34-18-40-10 8-16 20-18 36h-12c2-34 24-52 58-70z"/>
+  <g fill="none" stroke="#1a1230" stroke-linecap="round"><path stroke-width="12" d="M82 74q36-4 58-40M388 88q-34-10-50-46"/><path stroke-width="6" d="M116 60q22 4 38-8M352 64q-20 2-34-10M60 110q-26-6-44-34"/></g>
+  <g fill="#120c24">${many(13, k => `<circle cx="${k * 34 - 4}" cy="${(-8 + r() * 14).toFixed(1)}" r="${(20 + r() * 10).toFixed(1)}"/>`)}</g>
+  ${moss(4, 160, 12, 52, '#2c2148', 20)}${moss(306, 398, 12, 58, '#2c2148', 13)}${moss(112, 150, 54, 34, '#2c2148', 6)}${moss(322, 352, 58, 34, '#2c2148', 5)}
+  ${wisp(172, 150, 1)}${wisp(332, 142, .8)}${wisp(118, 128, .6)}${wisp(232, 172, .55)}
+  <g transform="translate(300 236)"><path fill="#0b0a18" d="M-46 6q4-10 20-10 2-9 11-9t10 8q14 0 18 3 4-10 13-8 8 1 8 8 14 2 18 8z"/><path fill="#e7ff5c" d="M-23-4q7-8 14 0-7 5-14 0zM15-4q7-8 14 0-7 5-14 0z"/><path fill="#0b0a18" d="M-17-7h2.4v7H-17zM21-7h2.4v7H21z"/><ellipse cy="11" rx="60" ry="2.5" fill="#a48fb6" opacity=".5"/></g>
+  ${lily(168, 224, .8)}${lily(206, 246, 1)}${lily(140, 252, 1.1)}${lily(250, 262, .9)}
+  <path fill="#0d0a1a" d="M0 280v-12q60-12 110 2t120 2 90-2 80-6v16z"/>
+  ${reed(14, 92, -5)}${reed(34, 70, 6)}${reed(364, 78, -6)}${reed(384, 100, 4)}`;
 }
 function plain() {
   const r = seeded(41);
@@ -270,7 +262,7 @@ function plain() {
     <g transform="rotate(18)"><path stroke="#5a3820" stroke-width="3" d="M0 0v-52M0 0v52M0 0h52M0 0h-52"/><path fill="#fff6e2" d="M2-14h12v-38H2zM-2 14h-12v38H-2zM14 2v12h38V2zM-14-2v-12h-38v12z"/></g><circle r="4.5" fill="#5a3820"/></g>
   ${wheat(262, 38, '#d9a93c', 46)}<path fill="#7d5613" d="M0 258q100-12 200-2t200-4v30H0z"/>${wheat(284, 44, '#ffd873', 38)}`;
 }
-const SCENES = [volcano, ocean, forest, castle, plain];
+const SCENES = [volcano, ocean, forest, swamp, plain];
 const LIGHT = ['#ffb05a', '#8fe0f0', '#d9f07a', '#d8aaff', '#ffeeb0'];
 // Fissures affichées sur le panneau d'un joueur éliminé.
 const CRACKS = (() => {
@@ -451,7 +443,7 @@ function build() {
   const bar = `<nav id="bar" aria-label="Partie">
     <button id="undo" aria-label="Annuler la dernière action">${icon('M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3')}</button>
     <button id="log" aria-label="Historique de la partie">${icon('M3 20h18M4 16l5-6 4 3 7-9')}</button>
-    <button id="draw" aria-label="Dés et premier joueur">${D20}</button>
+    <button id="draw" aria-label="Tirer au sort le premier joueur">${D20}</button>
     <button id="sound" aria-label="Sons">${soundIcon()}</button>
     <button id="new" aria-label="Nouvelle partie et réglages">${icon('M4 6h16M4 12h16M4 18h16')}</button></nav>`;
   panels.splice(game.players.length === 2 ? 1 : 2, 0, bar);
@@ -589,27 +581,36 @@ function play(name, ...args) {
   try { SOUNDS[name](...args); } catch {}
 }
 
-// Roulette : le cadre lumineux passe d'un joueur à l'autre en ralentissant, puis s'arrête sur
-// celui qui commence, avec un son. Un même panneau ne s'allume jamais plus de 3 fois par seconde
-// (seuil de sécurité pour les personnes épileptiques).
+// Roulette : le cadre passe de joueur en joueur, avec un son quand il s'arrête sur celui qui commence.
+// La vitesse décroît exponentiellement, v(t) = v0·exp(-t/TAU). Le nombre de sauts faits à l'instant t
+// est donc x(t) = total·(1 - exp(-t/TAU)), d'où l'instant du saut k : t = -TAU·ln(1 - k/total).
+// Pendant la rotation, seul un cadre fin clignote : une grande surface serait dangereuse pour les épileptiques.
+const TAU = 800;
 function drawFirst() {
   const n = game.players.length, stop = Math.floor(Math.random() * n), id = ++spin;
   const around = n === 4 ? [0, 1, 3, 2] : [...game.players.keys()], first = around[stop]; // ordre autour de la table
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const steps = still ? 0 : n * Math.ceil(9 / n) + stop, fastest = 340 / n;
+  const steps = still ? 0 : n * Math.ceil(20 / n) + stop, total = steps + .5, begin = performance.now();
   const light = k => game.players.forEach((_, i) => $(`p-${i}`).classList.toggle('lit', i === k));
+  $(`p-${chosen}`)?.classList.remove('pick');
   chosen = -1;
+  paint();
   const step = k => {
     if (id !== spin) return; // nouvelle partie ou nouveau tirage entre-temps
     light(around[k % n]);
-    if (k < steps) { setTimeout(step, fastest + 330 * (k / steps) ** 3, k + 1); return; }
-    light(first);
+    if (k < steps) { setTimeout(step, begin - TAU * Math.log(1 - (k + 1) / total) - performance.now(), k + 1); return; }
     chosen = first;
+    $(`p-${first}`).classList.add('pick');
     update(g => { g.first = first; });
     paint();
     play('lands');
     $('say').textContent = `${nameOf(first)} commence`;
-    setTimeout(() => { if (id === spin) { light(-1); chosen = -1; paint(); } }, 2500);
+    setTimeout(() => {
+      if (id !== spin) return;
+      $(`p-${first}`).classList.remove('pick');
+      light(chosen = -1);
+      paint();
+    }, 2500);
   };
   step(0);
 }
@@ -668,22 +669,6 @@ function showHistory() {
   };
   svg.onpointerleave = () => { cursor.setAttribute('visibility', 'hidden'); legend(end); };
 }
-
-/* ---------- Dés ---------- */
-const FACES = {
-  20: D20.replace(/<text.*<\/text>/, ''),
-  6: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="8" fill="#8e2622"/><rect x="5" y="5" width="38" height="34" rx="8" fill="#d14a3a"/></svg>',
-  2: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="22" fill="#8a5a14"/><circle cx="24" cy="23" r="22" fill="#e0a93a"/><circle cx="24" cy="23" r="17.5" fill="#b9801f"/></svg>',
-};
-function throwDie(sides) {
-  const n = 1 + Math.floor(Math.random() * sides), box = $('result');
-  box.innerHTML = FACES[sides] + '<span></span>';
-  box.lastChild.textContent = sides === 2 ? ['Pile', 'Face'][n - 1] : n;
-  box.lastChild.style.fontSize = sides === 2 ? '34px' : '';
-  play('lands');
-}
-for (const n of [20, 6, 2]) $(`roll-${n}`).addEventListener('click', () => throwDie(n));
-$('roll-first').addEventListener('click', () => { $('dice').close(); drawFirst(); });
 
 /* ---------- Joueurs ---------- */
 $('rows').innerHTML = who.map((_, i) => `<div class="row"><input id="name-${i}" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="Joueur ${i + 1}" aria-label="Nom du joueur ${i + 1}"><button type="button" id="scene-${i}"></button></div>`).join('');
@@ -746,7 +731,7 @@ table.addEventListener('click', e => {
   else if (b.dataset.toggle) { play('tick'); open[b.dataset.toggle] = !open[b.dataset.toggle]; paint(); }
   else if (b.dataset.from) changeCounter(+b.dataset.i, b.dataset.from, +b.dataset.n);
   else if (b.id === 'undo') undo();
-  else if (b.id === 'draw') { $('result').innerHTML = D20; $('dice').showModal(); }
+  else if (b.id === 'draw') drawFirst();
   else if (b.id === 'log') { $('history').showModal(); showHistory(); }
   else if (b.id === 'sound') {
     sound = !sound;
