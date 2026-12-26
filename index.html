@@ -167,6 +167,7 @@ dialog{width:min(430px,calc(100% - 20px));border:8px solid #0b0908;border-radius
 .feet button{padding:0 8px;min-height:44px}
 .feet #mage-skip{margin-left:auto}
 @media(max-width:360px){#replies.land{gap:4px}#replies.land button{font-size:12px}#mage .text{padding:10px 8px}.feet{font-size:15px}.talk h1{font-size:20px}}
+#fresh{position:absolute;z-index:5;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92%;min-height:44px;padding:0 18px;border-radius:22px;background:#f2e6c8;color:var(--dark);font-size:17px;box-shadow:0 0 0 1.5px #0b0908,0 0 0 3.5px #9b7b45,0 4px 14px #000}
 dialog::backdrop{background:#000a;height:100vh}
 dialog h1.title{font-size:27px}
 fieldset{border:0;padding:0;margin:0 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
@@ -188,6 +189,7 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
 <canvas id="sky" aria-hidden="true"></canvas>
 <main id="table"></main>
 <div class="sr" id="say" aria-live="polite"></div>
+<button id="fresh" type="button" hidden>Nouvelle version prête : toucher pour l’afficher</button>
 <dialog id="mage" aria-labelledby="ask">
   <canvas id="spirit" aria-hidden="true"></canvas>
   <div class="sheet">
@@ -222,9 +224,9 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
     <button class="go">Commencer la partie</button>
     <button class="back" type="button" data-close>Fermer sans recommencer</button>
     <p class="help">Toucher un panneau change les PV de 1. Garder le doigt appuyé les change de 10 en 10.</p>
-    <p class="help credit">Illustrations : John Avon (terrains) et Michael Sutfin (mage), © Wizards of the Coast. Reconnaissance vocale : Vosk, modèle français de Paul Guyot (CC BY-NC-SA 4.0). Voix : synthèse Piper, voix UPMC Pierre (CC BY-SA 4.0) pour le mage et la Mort, SIWIS (CC BY 4.0) pour l’ange. Instruments : FluidR3 GM, Frank Wen (CC BY 3.0). Tableaux restaurés et séparés en plans pour l’animation. Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p class="help credit">Illustrations : John Avon (terrains) et Michael Sutfin (mage), © Wizards of the Coast. Reconnaissance vocale : Vosk, modèle français de Paul Guyot (CC BY-NC-SA 4.0). Voix : synthèse Piper, voix UPMC Pierre (CC BY-SA 4.0) pour le mage. Instruments : FluidR3 GM, Frank Wen (CC BY 3.0). Tableaux restaurés et séparés en plans pour l’animation. Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
     </div>
-    <p class="help credit">Version 1.05</p>
+    <p class="help credit">Version 1.06</p>
   </form>
 </dialog>
 <dialog id="history" aria-labelledby="history-title">
@@ -499,7 +501,7 @@ function audio(always) { // always : même sons coupés, pour lire le micro
 }
 // Décodés dès l'ouverture, pour partir sans retard au premier appui. Le mp3 commence par un court silence, qu'on saute.
 const CLIPS = {};
-for (const name of 'coup mort1 mort2 mort3 mort4 mort5 glas trepas ange1 ange2 ange3 ange4 harpe1 harpe2 harpe3 harpe4 aureole tic corde retour choisi debut epee venin'.split(' ')) {
+for (const name of 'coup glas trepas harpe1 harpe2 harpe3 harpe4 aureole tic corde retour choisi debut epee venin'.split(' ')) {
   fetch(`sons/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100).decodeAudioData(b)).then(buffer => {
     const x = buffer.getChannelData(0), loud = x.findIndex(v => Math.abs(v) > .01);
     CLIPS[name] = {buffer, from: Math.max(0, loud) / buffer.sampleRate};
@@ -514,13 +516,11 @@ function strike(name, v = .8) {
   source.start(0, clip.from);
   return {gain, end: ac.currentTime + clip.buffer.duration - clip.from};
 }
-// Une seule voix à la fois : pendant une série d'appuis, la Mort ou l'ange finit sa phrase au lieu de bégayer.
-const speech = {who: '', end: 0, gain: null, last: ''};
-function speak(who, names) {
-  if (speech.who === who && ac.currentTime < speech.end - .25) return;
-  if (ac.currentTime < speech.end) speech.gain.gain.setTargetAtTime(0, ac.currentTime, .04); // l'autre voix s'efface
-  const others = names.filter(n => n !== speech.last), name = (others.length ? others : names)[Math.floor(Math.random() * (others.length || 1))], said = strike(name, .95);
-  if (said) Object.assign(speech, {who, last: name}, said);
+// Sons longs (cloches, grande harpe) : le précédent s'efface quand un nouveau part, pour ne pas s'empiler.
+let ringing = null;
+function ring(name) {
+  if (ringing && ac.currentTime < ringing.end) ringing.gain.gain.setTargetAtTime(0, ac.currentTime, .08);
+  ringing = strike(name, .95);
 }
 // Enveloppe : montée rapide jusqu'au volume v, puis décroissance exponentielle sur d secondes.
 function envelope(source, {t = 0, d = .2, v = .3, a = .004}) {
@@ -544,11 +544,11 @@ const bell = (f, o) => { tone(f, f, o); tone(f * 2.76, f * 2.76, {...o, v: o.v *
 const SOUNDS = {
   tick() { strike('corde'); },
   peg() { strike('tic', 1); },
-  hit(n) { strike('coup'); speak('mort', n >= 10 ? ['glas'] : ['mort1', 'mort2', 'mort3', 'mort4', 'mort5']); },
-  heal(i, n) { strike(`harpe${i + 1}`, .6); speak('ange', n >= 10 ? ['aureole'] : ['ange1', 'ange2', 'ange3', 'ange4']); },
+  hit(n) { if (n >= 10) ring('glas'); else strike('coup'); },
+  heal(i, n) { if (n >= 10) ring('aureole'); else strike(`harpe${i + 1}`); },
   poison() { strike('venin'); },
   clang() { strike('epee'); },
-  death() { speech.end = 0; speak('trépas', ['trepas']); },
+  death() { ring('trepas'); },
   win() {
     [[523.25, 0], [523.25, .14], [523.25, .28], [698.46, .42], [880, .7], [1046.5, .98]].forEach(([f, t], k) => {
       const d = k > 3 ? .9 : .22;
@@ -1033,15 +1033,14 @@ function loadBrain() {
   })();
 }
 const known = () => { try { return localStorage.getItem('magic-voix') === '1'; } catch { return false; } };
-async function openEars() {
+async function openEars(stream) {
   const id = quest, late = () => id !== quest;
-  let stream = null;
   ears.state = 'load';
   const model = loadBrain();
   model.catch(() => {});
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
-    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+    stream ??= await navigator.mediaDevices.getUserMedia(MIC);
   } catch { if (!late()) { ears.state = 'denied'; hear(); } return; }
   if (late()) { stream.getTracks().forEach(t => t.stop()); return; }
   ears.stream = stream;
@@ -1171,11 +1170,11 @@ function ask({kind, i, wrong = new Set()}, lines, taken) {
     say(...lines).then(open);
   });
 }
-async function converse() {
+async function converse(stream) { // stream : micro déjà ouvert, s'il y en a un
   const id = ++quest, first = !mage.dataset.met;
   mage.dataset.met = 1;
   audio();
-  openEars();
+  openEars(stream);
   let steps = [{kind: 'count'}], k = 0, back = false;
   while (k < steps.length) {
     const step = steps[k], {kind, i} = step, n = game.players.length;
@@ -1209,19 +1208,38 @@ async function converse() {
   await say('fin');
   if (id === quest) { play('start'); leave(); }
 }
+const MIC = {audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}};
 function meet() {
   if (mage.open) return;
   quest++;
-  caption('Un mage vous attend');
+  const playing = game.log.length && winner(game) < 0;
+  caption('Bienvenue, voyageurs. Combien de joueurs êtes-vous\u00a0?');
   $('heard').textContent = '';
   if (known()) loadBrain().catch(() => {});
   $('replies').className = 'door';
-  $('replies').innerHTML = `<button type="button" class="go" id="mage-go">Parler au mage</button>${known() ? '' : '<p>La première fois, 52 Mo sont téléchargés : préférez le Wi-Fi. Votre voix reste dans le téléphone.</p>'}`;
+  $('replies').innerHTML = `<button type="button" class="go" id="mage-go">Répondre au mage</button>${known() ? '' : '<p>La première fois, 52 Mo sont téléchargés : préférez le Wi-Fi. Votre voix reste dans le téléphone.</p>'}`;
   $('mage-back').hidden = true;
+  $('mage-skip').textContent = playing ? 'Reprendre la partie' : 'Jouer sans le mage';
   drawSeats(0);
   mage.showModal();
   $('mage-go').focus({preventScroll: true});
   wake();
+  if (known() && !playing) greetAloud();
+}
+// Dès la deuxième fois, le mage essaie de parler sans attendre d'appui : un navigateur peut l'autoriser une fois le
+// micro ouvert. S'il refuse, le bouton d'entrée reste là.
+async function greetAloud() {
+  const id = quest;
+  let stream = null;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+    stream = await navigator.mediaDevices.getUserMedia(MIC);
+  } catch { return; }
+  const ctx = id === quest && audio(true);
+  for (let k = 0; ctx && k < 12 && ctx.state !== 'running' && id === quest; k++) await new Promise(r => setTimeout(r, 100));
+  if (ctx && ctx.state === 'running' && id === quest) { converse(stream); return; }
+  stream.getTracks().forEach(t => t.stop());
+  if (id === quest && navigator.audioSession) navigator.audioSession.type = 'ambient';
 }
 // Le mage se consume et laisse la place à la table.
 function leave() {
@@ -1373,15 +1391,29 @@ build();
 playArt();
 const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data);
-// Une partie en cours depuis moins de six heures reprend directement, sans repasser par le mage.
-if (greet && (!game.log.length || winner(game) >= 0 || Date.now() - game.log.at(-1).t > 6 * 3600e3)) meet();
+// Le mage accueille à chaque ouverture, et aussi au retour après une demi-heure d'absence : un téléphone garde souvent
+// l'application ouverte en arrière-plan. Une partie en cours se reprend d'un appui.
+if (greet) meet();
+let left = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = Date.now(); return; }
+  if (greet && left && Date.now() - left > 30 * 60e3 && !document.querySelector('dialog[open]')) meet();
+});
 }
 </script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  // Une nouvelle version vient d'être installée au lancement : on l'affiche tout de suite (la partie est enregistrée).
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000 && !document.querySelector('#mage-back:not([hidden]), #replies.count')) location.reload(); });
+  const sw = navigator.serviceWorker, button = document.getElementById('fresh');
+  let touched = false, own = false;
+  addEventListener('pointerdown', () => { touched = true; }, {capture: true, once: true});
+  sw.register('sw.js').then(r => {
+    const check = () => { if (!document.hidden) r.update().catch(() => {}); };
+    check(); document.addEventListener('visibilitychange', check);
+  }).catch(() => {});
+  sw.ready.then(r => r.active.postMessage('complete')); // range le reste des fichiers, pour jouer hors ligne
+  // Nouvelle version : affichée aussitôt au lancement si personne n'a encore touché l'écran, sinon proposée par un bouton.
+  sw.addEventListener('controllerchange', () => { if (own) return; own = true; if (!touched && performance.now() < 15000) { location.reload(); return; } button.hidden = false; sw.controller?.postMessage('complete'); });
+  button.addEventListener('click', () => location.reload());
 }
 </script>
 </body>

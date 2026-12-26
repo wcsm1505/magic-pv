@@ -6,7 +6,7 @@ Compteur de points de vie pour Magic: The Gathering, de 1 à 4 joueurs, en Class
 
 ## Accueil du mage
 
-À l'ouverture, un mage demande le nombre de joueurs, puis le nom et le terrain de chacun, et comprend les réponses parlées. Il parle une langue inventée, sous-titrée, puis disparaît. Dire « non » corrige la réponse précédente ; chaque question a aussi ses boutons. La reconnaissance tourne dans le téléphone : aucun son n'est envoyé. Le premier accueil télécharge 52 Mo (`voix/vosk.js` et `voix/fr.tar.gz`), gardés ensuite sur l'appareil. L'accueil se coupe dans le menu, et une partie en cours reprend sans lui.
+À l'ouverture, un mage demande le nombre de joueurs, puis le nom et le terrain de chacun, et comprend les réponses parlées. Il parle une langue inventée, sous-titrée, puis disparaît. Dire « non » corrige la réponse précédente ; chaque question a aussi ses boutons. La reconnaissance tourne dans le téléphone : aucun son n'est envoyé. Le premier accueil télécharge 52 Mo (`voix/vosk.js` et `voix/fr.tar.gz`), gardés ensuite sur l'appareil. Le mage se présente à chaque ouverture ; un bouton permet de reprendre la partie en cours. L'accueil se coupe dans le menu.
 
 Les répliques sont produites par `source/decoupe/voix.py` et le portrait par `source/decoupe/mage.py`. Licences des voix : `voix/LICENCES.md`.
 
@@ -30,6 +30,6 @@ Chaque joueur a une peinture vivante : le tableau est restauré, puis séparé e
 
 ## Sons
 
-La Mort parle quand un joueur perd des points de vie, un ange quand il en gagne ; le reste vient d'instruments enregistrés (luth, harpe, cor, cloches, tambour, chœur). Tout est produit par `source/decoupe/sons.py`, sauf la fanfare de victoire, synthétisée par la page. Licences : `sons/LICENCES.md`.
+Tambour de guerre à chaque point perdu, harpe à chaque point gagné, cloche ou longue harpe pour dix points : tout vient d'instruments enregistrés, sans voix. Tout est produit par `source/decoupe/sons.py`, sauf la fanfare de victoire, synthétisée par la page. Licences : `sons/LICENCES.md`.
 
 Compteur PV Magic is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
