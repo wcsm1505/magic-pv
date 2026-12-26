@@ -40,6 +40,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 #table{position:relative;height:100%;display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:minmax(0,1fr) 48px minmax(0,1fr);
   padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom) - 18px) max(6px,env(safe-area-inset-left))}
+#table:has(>.panel:only-of-type){grid-template-rows:minmax(0,1fr) 48px}
 #bar{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr)}
 #bar button{display:grid;place-items:center;border-radius:12px;color:var(--gold)}
 #bar button:active{background:#ffffff22}
@@ -128,6 +129,41 @@ dialog{width:min(430px,calc(100% - 20px));border:8px solid #0b0908;border-radius
 #events time{color:#5c4b34}
 #events span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* Accueil du mage : portrait en haut, question et réponses en bas. */
+#mage{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;color:var(--ink);
+  background:linear-gradient(#0b090800 45%,#0b0908 66%),url(art/mage-plan.webp) 50% 3%/auto 70% no-repeat,url(art/mage-fond.jpg) 50% 3%/auto 70% no-repeat #0b0908}
+#mage[open]{animation:none;transition:opacity .7s}
+#mage.leave{opacity:0}
+#spirit{position:absolute;inset:0;width:100%;height:100%}
+#mage .sheet{position:absolute;left:0;right:0;bottom:0;max-width:460px;margin:auto;padding:0 12px max(8px,env(safe-area-inset-bottom) - 14px);color:var(--dark)}
+#mage .title{margin:0 0 8px}
+#mage .text{margin:0;padding:14px 14px 12px;box-shadow:0 0 0 1.5px #0b0908,0 0 0 4px #9b7b45,0 0 0 5.5px #0b0908}
+.talk{display:flex;align-items:center;gap:12px;min-height:56px}
+.talk h1{flex:1;margin:0;font-size:23px;line-height:1.15}
+#seats{display:none;flex:none;width:58px;height:78px;gap:3px;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+#seats[class]:not(.n0){display:grid}
+#seats i{display:grid;place-items:center;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1.5px var(--l);color:#fff;font-size:15px;font-style:normal}
+#seats .wide{grid-column:1/-1}
+#seats .now{outline:2.5px solid #c98a12;outline-offset:1px}
+#seats .pip{width:18px;height:18px}
+#heard{min-height:24px;margin:8px 0 10px;font-size:18px;color:#5c4b34;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.open-ear #heard::before{content:"";display:inline-block;width:12px;height:12px;margin:0 9px 0 4px;border-radius:50%;background:#a8322a;box-shadow:0 0 0 calc(var(--ear,0)*9px) #a8322a55}
+#replies{display:grid;gap:8px}
+#replies button{min-height:52px;border-radius:10px;background:#2a1f14;color:#f7ecd0;box-shadow:inset 0 0 0 1.5px #9b7b45;font-size:20px}
+#replies button:active{filter:brightness(1.35)}
+#replies button:disabled{opacity:.3}
+#replies.count{grid-template-columns:repeat(4,1fr)}
+#replies.land{grid-template-columns:repeat(5,1fr);gap:6px}
+#replies.land span{max-width:100%}
+#replies.land button{display:grid;place-items:center;gap:3px;padding:7px 0 5px;color:var(--t);background:linear-gradient(var(--p1),var(--p2));box-shadow:inset 0 0 0 1.5px var(--l),0 0 0 1.5px #0b0908;font-size:14.5px}
+#replies.name{grid-template-columns:minmax(0,1fr) 100px}
+#mage-name{height:52px;border:1.5px solid #6b5433;border-radius:10px;padding:0 12px;background:#fffaf0;color:var(--dark);font:inherit;font-size:20px;user-select:text;-webkit-user-select:text}
+#replies.door .go{margin:0;background:linear-gradient(#c23a2e,#8a1f1a);color:#fff}
+#replies p{margin:2px 0 0;font-size:15px;line-height:1.3;color:#453724}
+.feet{display:flex;justify-content:space-between;min-height:44px;margin-top:8px;color:var(--gold);font-size:17px}
+.feet button{padding:0 8px;min-height:44px}
+.feet #mage-skip{margin-left:auto}
+@media(max-width:360px){#replies.land{gap:4px}#replies.land button{font-size:12px}#mage .text{padding:10px 8px}.feet{font-size:15px}.talk h1{font-size:20px}}
 dialog::backdrop{background:#000a;height:100vh}
 dialog h1.title{font-size:27px}
 fieldset{border:0;padding:0;margin:0 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
@@ -149,6 +185,18 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
 <canvas id="sky" aria-hidden="true"></canvas>
 <main id="table"></main>
 <div class="sr" id="say" aria-live="polite"></div>
+<dialog id="mage" aria-labelledby="ask">
+  <canvas id="spirit" aria-hidden="true"></canvas>
+  <div class="sheet">
+    <p class="title">Barrin, maître des sorciers</p>
+    <div class="text">
+      <div class="talk"><h1 id="ask"></h1><div id="seats" aria-hidden="true"></div></div>
+      <p id="heard" aria-live="polite"></p>
+      <div id="replies"></div>
+    </div>
+    <div class="feet"><button type="button" id="mage-back">Question précédente</button><button type="button" id="mage-skip">Jouer sans le mage</button></div>
+  </div>
+</dialog>
 <dialog id="setup" aria-labelledby="setup-title">
   <form id="setup-form">
     <h1 class="title" id="setup-title">Nouvelle partie</h1>
@@ -158,6 +206,7 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
       <label><input type="radio" name="format" id="f-commander" value="commander"><span>Commander<br>40 PV</span></label>
     </fieldset>
     <fieldset><legend>Joueurs</legend>
+      <label><input type="radio" name="count" id="n-1" value="1"><span>1</span></label>
       <label><input type="radio" name="count" id="n-2" value="2"><span>2</span></label>
       <label><input type="radio" name="count" id="n-3" value="3"><span>3</span></label>
       <label><input type="radio" name="count" id="n-4" value="4"><span>4</span></label>
@@ -165,12 +214,14 @@ fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
     <p class="part">Noms et terrains</p>
     <div id="rows"></div>
     <label class="check"><input type="checkbox" id="anim">Illustrations animées</label>
+    <label class="check"><input type="checkbox" id="greet">Accueil du mage à l’ouverture</label>
+    <button class="back" type="button" id="call">Appeler le mage</button>
     <button class="go">Commencer la partie</button>
     <button class="back" type="button" data-close>Fermer sans recommencer</button>
     <p class="help">Toucher un panneau change les PV de 1. Garder le doigt appuyé les change de 10 en 10.</p>
-    <p class="help credit">Illustrations : John Avon, © Wizards of the Coast. Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p class="help credit">Illustrations : John Avon (terrains) et Michael Sutfin (mage), © Wizards of the Coast. Reconnaissance vocale : Vosk, modèle français de Paul Guyot (CC BY-NC-SA 4.0). Voix du mage : synthèse Piper, voix UPMC Pierre (CC BY-SA 4.0). Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
     </div>
-    <p class="help credit">Version 1.03</p>
+    <p class="help credit">Version 1.04</p>
   </form>
 </dialog>
 <dialog id="history" aria-labelledby="history-title">
@@ -232,6 +283,7 @@ const CRACKS = (() => {
 })();
 // Place des panneaux : [angle, pleine largeur ?], dans l'ordre des joueurs.
 const LAYOUT = {
+  1: [[0, 1]],
   2: [[180, 1], [0, 1]],
   3: [[90, 0], [-90, 0], [0, 1]],
   4: [[90, 0], [-90, 0], [90, 0], [-90, 0]],
@@ -252,6 +304,7 @@ const isGame = g => !!g && g.format in START && Array.isArray(g.players) && g.pl
 // Complète une partie enregistrée par une version précédente.
 const upgrade = g => ({t0: Date.now(), base: g.players.map(p => p.life), log: [], ...g, players: g.players.map(p => ({energy: 0, tax: 0, ...p}))});
 const winner = g => {
+  if (g.players.length < 2) return -1; // seul, il n'y a personne à battre
   const alive = g.players.flatMap((p, i) => loss(p) ? [] : [i]);
   return alive.length === 1 ? alive[0] : -1;
 };
@@ -433,14 +486,15 @@ function paint() {
   });
   for (const el of table.querySelectorAll('[data-name]')) el.textContent = nameOf(+el.dataset.name);
   $('undo').disabled = !past.length;
+  $('draw').disabled = game.players.length < 2;
   $('sound').setAttribute('aria-pressed', sound);
 }
 
 /* ---------- Sons : synthèse Web Audio, aucun fichier ---------- */
 let ac = null, bus = null, dirt = null, noise = null;
 // Safari n'autorise le son qu'après un geste, et le suspend quand on quitte la page.
-function audio() {
-  if (!sound) return null;
+function audio(always) { // always : même sons coupés, pour lire le micro
+  if (!sound && always !== true) return null;
   try {
     if (!ac) {
       // « ambient » : ne coupe pas la musique en cours et respecte le mode silencieux.
@@ -844,6 +898,7 @@ void main() {
     q.x = abs(mod(q.x + 1., 2.) - 1.);
     a = texture(plans, mix(r.xy, r.zw, clamp(q, 0., 1.)));
     if (paint.a > 0.) a = vec4(paint.rgb, 1) * a.a * paint.a;
+    if (land == 2) a *= smoothstep(0., .22, uv.y); // cimes perdues dans la brume
   }
   float k = 1. - exp(-pow(z / depth.x * depth.y, 1.5)); // plus c'est loin, plus le ciel recouvre
   if (paint.a > 0.) k *= .5;
@@ -1071,6 +1126,404 @@ $('anim').addEventListener('change', e => {
   playArt();
 });
 
+/* ---------- Accueil du mage : questions posées et réponses reconnues à voix haute ---------- */
+// La reconnaissance (Vosk) tourne dans le téléphone : aucun son ne quitte l'appareil. Pour chaque question, elle choisit
+// dans une liste fermée d'expressions, bien plus sûre qu'une dictée libre sur des mots courts comme « un » ou « île ».
+// L'iPhone interdit le son et le micro avant un premier appui, d'où le bouton d'entrée. Chaque réponse a aussi son bouton.
+const NAMES = 'adam adèle adrien agnès alain albert alex alexandra alexandre alexis alice alicia aline alix alma amandine amélie amir ana anaïs anne andré andréa angèle angélique anissa anna annie anthony antoine antonin apolline ariane aristide armand arnaud arthur assia astrid aubin aude audrey augustin aurélie aurélien aurore axel baptiste barbara bastien béatrice benjamin benoît bernard bertrand blaise blanche boris brigitte bruno camille capucine carine caroline catherine cécile cédric céleste célia céline chantal charles charlie charline charlotte chloé christelle christian christine christophe claire clara clarisse claude claudia clémence clément cléo clotilde coline colin constance constant corentin corinne cyprien cyril damien daniel danielle david delphine denis denise diana diane didier dimitri dominique dylan éden édith édouard eléa elias élie élisa élisabeth élodie éloi elsa emeline émile émilie emma emmanuel emmanuelle enzo éric erwan estelle étienne eugénie eva ève fabien fabienne fabrice fanny farah fatima félicien félix ferdinand flavien flora florence florent florian francis franck françois françoise frédéric frédérique gabriel gabrielle gaël gaëlle gaspard gauthier geneviève geoffrey georges gérald gérard gilbert gilles grégoire grégory guillaume gustave guy gwendoline hakim hector hélène henri hervé honoré hortense hubert hugo hugues ibrahim inès ingrid irène iris isaac isabelle ismaël jacqueline jacques jade james jean jeanne jennifer jérémy jérôme jessica joachim joël johanna jonas jonathan jordan joseph joséphine judith jules julia julie julien juliette justin justine karim karine katia kenza kévin laura laure laurence laurent léa léandre léna léo léon léonie léopold lila liliane lina line lisa lise loïc lou louane louis louise luc luca lucas lucie lucien lucile ludovic mael maëlle malo manon marc marceau marcel margaux margot marguerite maria marianne marie marine mario marion marius martin martine mathéo mathias mathieu mathilde mathis matteo matthias matthieu maud maurice max maxence maxime mehdi mélanie mélina mélissa michaël michel michèle mickaël milan mohamed mona monique morgan morgane moussa myriam nadège nadia nathalie nathan nelly nicolas nina noé noël noémie nolan nora norbert nour octave olivia olivier omar ophélie oscar pablo pascal patrice patrick paul paula pauline perrine philippe pierre quentin rachel raphaël raymond rémi rémy renaud rené richard robert robin rodolphe roger roland romain romane roméo rose roxane ryan sabine sabrina sacha said salomé sam samuel samy sandra sandrine sara sarah sébastien serge simon sofia sofiane solène sonia sophie stanislas stella stéphane stéphanie steve suzanne sylvain sylvie tanguy théo théodore thérèse thibault thibaut thierry thomas tim timéo timothée tom tristan ulysse valentin valentine valérie vanessa véronique victor victoire victoria vincent violette virginie walid william xavier yann yanis yannick yohan yohann youssef yves yvonne zoé'.split(' ');
+const ALIAS = {kevin: 'kévin', elise: 'élise', lea: 'léa', tomas: 'thomas'}; // autres graphies connues du modèle
+const COUNTS = ['un', 'deux', 'trois', 'quatre'];
+const PLACES = [['la montagne', 'montagne'], ["l'île", 'île', "l' île", 'une île'], ['la forêt', 'forêt'], ['le marais', 'marais', 'les marais'], ['la plaine', 'plaine']];
+const BACK_WORDS = ['retour', 'recommence', 'non'];
+const PHRASES = {
+  count: [...COUNTS.flatMap(n => [n, `on est ${n}`, `nous sommes ${n}`, `${n} joueur${n === 'un' ? '' : 's'}`]), 'une', 'un seul joueur', 'je suis seul', 'je suis tout seul', 'tout seul', '[unk]'],
+  land: [...PLACES.flatMap(([a, ...rest]) => [a, `je choisis ${a}`, `je prends ${a}`, ...rest]), ...BACK_WORDS, '[unk]'],
+  name: ["je m'appelle", "moi c'est", 'mon nom est', 'moi', "c'est", ...NAMES, ...Object.keys(ALIAS), ...BACK_WORDS, '[unk]'],
+};
+const RETRY = 'retry', words = text => text.replaceAll('[unk]', ' ').split(/\s+/).filter(Boolean);
+const capital = s => s.replace(/(^|[ -])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+// Réponse comprise dans le texte entendu, ou null.
+const READ = {
+  count(text) {
+    const at = words(text).map(w => w === 'une' || w === 'seul' ? 0 : COUNTS.indexOf(w)).filter(k => k >= 0);
+    return at.length ? at.at(-1) + 1 : null;
+  },
+  land(text) {
+    const w = words(text), k = PLACES.findIndex(forms => forms.some(f => w.includes(f.split(/[ ']/).at(-1)) || w.includes(f)));
+    if (k >= 0) return k;
+    if (w.some(x => BACK_WORDS.includes(x))) return RETRY;
+    // « L'île » est si court que seul son début ressort parfois ; aucun autre terrain ne se réduit à ces mots.
+    return w.length && w.every(x => ['les', "l'", 'je', 'une'].includes(x)) ? 1 : null;
+  },
+  name(text) {
+    // « moi c'est Léa » et « moi Célia » se prononcent presque pareil : la première tournure est la plus probable.
+    const clean = words(text).join(' ').replace(/^moi célia$/, 'léa').replace(/^.*(je m'appelle|c'est|nom est|moi)\s*/, '');
+    if (BACK_WORDS.includes(clean)) return RETRY;
+    return clean && clean.split(' ').length <= 2 ? capital(ALIAS[clean] || clean).slice(0, 14) : null;
+  },
+};
+
+const mage = $('mage'), STORE = 'magic-voix-1', VOICE = new URL('voix/', location.href).href;
+let greet = true, quest = 0, settle = null; // quest : numéro de l'accueil en cours ; settle : donne la réponse à la question posée
+try { greet = localStorage.getItem('magic-pv-mage') !== 'off'; } catch {}
+const ears = {state: 'off', model: null, stream: null, rec: null, tape: [], level: 0, progress: 0};
+const mouth = {source: null, meter: null, clips: {}, level: 0};
+
+/* La voix du mage : répliques enregistrées, dont le volume fait bouger ses lèvres. */
+async function say(...lines) {
+  const id = quest, asked = settle;
+  for (const name of lines) {
+    if (id !== quest || asked !== settle) return;
+    const ctx = audio();
+    if (!ctx) { await new Promise(r => setTimeout(r, 900)); continue; } // sons coupés : le texte reste à l'écran
+    try {
+      mouth.clips[name] ??= fetch(`voix/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+      const buffer = await mouth.clips[name];
+      if (id !== quest || asked !== settle) return;
+      const source = ctx.createBufferSource(), meter = ctx.createAnalyser(), gain = ctx.createGain();
+      gain.gain.value = 1.25; meter.fftSize = 1024; source.buffer = buffer;
+      source.connect(gain).connect(meter).connect(bus);
+      Object.assign(mouth, {source, meter});
+      await new Promise(done => { source.onended = done; setTimeout(done, buffer.duration * 1000 + 1500); source.start(); });
+      if (mouth.source === source) mouth.source = mouth.meter = null;
+    } catch { delete mouth.clips[name]; }
+  }
+}
+function hush() { try { mouth.source?.stop(); } catch {} mouth.source = mouth.meter = null; }
+
+/* L'oreille du mage : micro et modèle de reconnaissance. */
+// Fichier lourd : téléchargé une seule fois, puis gardé sur l'appareil.
+async function keep(file, onBytes) {
+  const store = await caches.open(STORE).catch(() => null), hit = await store?.match(VOICE + file);
+  if (hit) return hit;
+  const r = await fetch(VOICE + file);
+  if (!r.ok) throw new Error(`${file} : ${r.status}`);
+  const parts = [], reader = r.body.getReader();
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); onBytes(value.length); }
+  const blob = new Blob(parts, {type: r.headers.get('content-type') || ''});
+  try { await store?.put(VOICE + file, new Response(blob)); } catch {}
+  return new Response(blob);
+}
+const HEAVY = {'vosk.js': 5804767, 'fr.tar.gz': 46004187};
+async function openEars() {
+  const id = quest, late = () => id !== quest;
+  ears.state = 'load';
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+    ears.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+  } catch { if (!late()) { ears.state = 'denied'; hear(); } return; }
+  if (late()) { closeEars(); return; }
+  try {
+    const ctx = audio(true);
+    // Le micro est lu par blocs de 2048 échantillons (43 ms à 48 kHz).
+    const code = `registerProcessor('tap', class extends AudioWorkletProcessor {
+      constructor() { super(); this.b = new Float32Array(2048); this.n = 0; }
+      process([[x]]) { if (x) for (const v of x) { this.b[this.n++] = v; if (this.n === 2048) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; }
+    })`;
+    const url = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
+    await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    const tap = new AudioWorkletNode(ctx, 'tap'), quiet = ctx.createGain();
+    quiet.gain.value = 0;
+    ctx.createMediaStreamSource(ears.stream).connect(tap).connect(quiet).connect(ctx.destination);
+    tap.port.onmessage = e => sample(e.data, ctx.sampleRate);
+    ears.tap = tap;
+    let got = 0;
+    const total = HEAVY['vosk.js'] + HEAVY['fr.tar.gz'], count = n => { got += n; ears.progress = got / total; hear(); };
+    if (!window.Vosk) {
+      const src = URL.createObjectURL(new Blob([await (await keep('vosk.js', count)).blob()], {type: 'text/javascript'}));
+      await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), {src, onload: ok, onerror: no})));
+      URL.revokeObjectURL(src);
+    }
+    let ready = false;
+    try { ready = localStorage.getItem('magic-voix') === '1'; } catch {}
+    if (!ready) await keep('fr.tar.gz', count);
+    if (late()) { closeEars(); return; }
+    const model = await window.Vosk.createModel(VOICE + 'fr.tar.gz', -2);
+    if (late()) { model.terminate(); closeEars(); return; }
+    ears.model = model;
+    // Le moteur garde désormais sa propre copie, décompressée : l'archive peut partir.
+    try { localStorage.setItem('magic-voix', '1'); (await caches.open(STORE)).delete(VOICE + 'fr.tar.gz'); navigator.storage?.persist?.(); } catch {}
+    ears.state = 'ready';
+    ears.start?.();
+  } catch (e) { console.warn(e); if (!late()) ears.state = 'broken'; }
+  hear();
+}
+function closeEars() {
+  ears.stream?.getTracks().forEach(t => t.stop());
+  if (ears.tap) { ears.tap.port.onmessage = null; ears.tap.disconnect(); }
+  ears.model?.terminate();
+  Object.assign(ears, {state: 'off', model: null, stream: null, rec: null, tap: null, start: null, tape: [], level: 0});
+  if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+}
+function sample(x, rate) {
+  let sum = 0;
+  for (const v of x) sum += v * v;
+  ears.level = Math.max(ears.level * .8, Math.min(1, Math.sqrt(sum / x.length) * 9));
+  if (!ears.rec) return;
+  ears.tape.push(x);
+  if (ears.tape.length > 6 * rate / 2048) ears.tape.shift(); // 6 dernières secondes, pour une seconde lecture
+  ears.rec.acceptWaveformFloat(x.slice(), rate);
+}
+// Écoute une réponse du type demandé. take(texte, confiance) est appelé à chaque fin de phrase.
+function listen(kind, wrong, take) { // wrong : prénoms déjà refusés par le joueur
+  const rec = new ears.model.KaldiRecognizer(ac.sampleRate, JSON.stringify(PHRASES[kind].filter(p => !wrong.has(ALIAS[p] || p))));
+  rec.setWords(true);
+  rec.on('partialresult', m => { if (ears.rec === rec) hear(words(m.result.partial).join(' ')); });
+  rec.on('result', m => {
+    if (ears.rec !== rec || !m.result.text) return;
+    take(m.result.text, Math.min(...(m.result.result || []).filter(w => w.word !== '[unk]').map(w => w.conf), 1));
+  });
+  ears.tape = [];
+  ears.rec = rec;
+  return () => { if (ears.rec === rec) ears.rec = null; rec.remove(); };
+}
+// Prénom absent de la liste : seconde lecture du même son, en dictée libre.
+const SMALL = new Set('et le la les de des du un une est a à en on il je tu ne pas que qui au aux ou où se ce ça y the si sur dans'.split(' '));
+function reread() {
+  const tape = ears.tape, rate = ac.sampleRate, rec = new ears.model.KaldiRecognizer(rate);
+  return new Promise(done => {
+    let text = '', left = tape.length + 1;
+    const next = () => { if (!--left) { rec.remove(); done(words(text).filter(w => !SMALL.has(w)).join(' ')); } };
+    rec.on('result', m => { text += ' ' + (m.result.text || ''); next(); });
+    rec.on('partialresult', next);
+    for (const x of tape) rec.acceptWaveformFloat(x.slice(), rate);
+    rec.retrieveFinalResult();
+    setTimeout(() => done(''), 9000);
+  });
+}
+
+/* Le dialogue. */
+function hear(text) {
+  const status = $('heard'), on = !!ears.rec;
+  mage.classList.toggle('open-ear', on);
+  if (text) { status.textContent = `« ${text} »`; return; }
+  status.textContent = ears.state === 'load' ? (ears.progress ? `Le mage prépare son oreille : ${Math.min(99, Math.round(ears.progress * 100))} %` : 'Le mage prépare son oreille…') :
+    ears.state === 'denied' ? 'Micro refusé : répondez avec les boutons.' : ears.state === 'broken' ? 'Écoute impossible sur ce téléphone : répondez avec les boutons.' :
+    on ? ($('replies').className === 'land' ? 'Je vous écoute… (« non » : changer le nom)' : 'Je vous écoute…') : '';
+}
+function drawSeats(n, current) {
+  $('seats').className = `n${n || 0}`;
+  $('seats').innerHTML = n ? LAYOUT[n].map(([, wide], i) => {
+    const land = LANDS[who[i].scene];
+    return `<i class="${wide ? 'wide' : ''}${i === current ? ' now' : ''}" style="--c:${land.color};--l:${land.light}">${i < current || current === undefined ? pip(who[i].scene) : i + 1}</i>`;
+  }).join('') : '';
+}
+const button = (label, value, extra = '') => `<button type="button" data-answer="${value}" ${extra}>${label}</button>`;
+// Pose une question et attend la réponse, par la voix ou par un bouton.
+function ask({kind, i, wrong = new Set()}, lines, taken) {
+  return new Promise(resolve => {
+    const id = quest;
+    let stop = null, misses = 0;
+    const end = value => { if (settle !== end) return; settle = null; stop?.(); hush(); ears.start = null; hear(); resolve(value); };
+    settle = end;
+    $('ask').textContent = kind === 'count' ? 'Combien de joueurs êtes-vous\u00a0?' : kind === 'name' ? `Joueur ${i + 1}, quel est votre nom\u00a0?` : `${who[i].name || `Joueur ${i + 1}`}, quel est votre environnement\u00a0?`;
+    $('replies').className = kind;
+    $('replies').innerHTML = kind === 'count' ? [1, 2, 3, 4].map(n => button(n, n)).join('') :
+      kind === 'land' ? LANDS.map((l, s) => button(`${pip(s)}<span>${l.name}</span>`, s, `style="${look(l)}"${taken.includes(s) ? ' disabled' : ''}`)).join('') :
+      `<input id="mage-name" maxlength="14" placeholder="Dites-le ou écrivez-le" aria-label="Nom du joueur ${i + 1}" autocomplete="off" autocapitalize="words">${button('Valider', 'name')}`;
+    $('mage-back').hidden = kind === 'count';
+    hear();
+    const take = async (text, sure) => {
+      let value = READ[kind](text);
+      if (kind === 'name' && value !== RETRY && (value === null || sure < .4)) {
+        const pause = ears.rec; ears.rec = null;
+            const again = READ.name(await reread());
+        if (settle !== end) return;
+        ears.rec = pause; ears.tape = [];
+        value = again && again.length > 2 ? again : value;
+      }
+      if (settle !== end) return;
+      if (value !== null && !(kind === 'land' && taken.includes(value))) { hear(kind === 'name' && value !== RETRY ? value : words(text).join(' ')); setTimeout(() => end(value), 350); return; }
+      // Bruit de fond ou réponse inconnue : le mage ne le dit que deux fois, pour ne pas parler sans arrêt.
+      if (value === null && ++misses > 2) { $('heard').textContent = 'Je n’ai pas compris. Répétez, ou touchez un bouton.'; return; }
+      stop?.(); stop = null;
+      await say(value === null ? 'pardon' : 'pris');
+      open();
+    };
+    const open = () => {
+      if (settle !== end || id !== quest || stop) return;
+      if (ears.state !== 'ready') { ears.start = open; return; }
+      stop = listen(kind, wrong, take);
+      hear();
+    };
+    say(...lines).then(open);
+  });
+}
+async function converse() {
+  const id = ++quest, first = !mage.dataset.met;
+  mage.dataset.met = 1;
+  audio();
+  openEars();
+  let steps = [{kind: 'count'}], k = 0, back = false, lead = [];
+  while (k < steps.length) {
+    const step = steps[k], {kind, i} = step, n = game.players.length;
+    const taken = who.slice(0, i || 0).map(w => w.scene);
+    drawSeats(k ? n : 0, i);
+    const line = kind === 'count' ? (first && !back ? 'accueil' : 'nombre') : kind === 'name' ? `nom${i + 1}` : i || back ? 'decor2' : 'decor';
+    const value = await ask(step, [...(back ? ['retour'] : lead), line], taken);
+    if (id !== quest) return;
+    lead = []; back = value === RETRY;
+    if (back) {
+      if (kind === 'land') (steps[k - 1].wrong ??= new Set()).add(who[i].name.toLowerCase()); // ce nom était faux : ne plus le proposer
+      k = Math.max(0, k - 1);
+      continue;
+    }
+    if (kind === 'count') {
+      if (value !== n || game.log.length) { update(() => newGame(game.format, value)); build(); }
+      steps = [step, ...Array.from({length: value}, (_, j) => [{kind: 'name', i: j}, {kind: 'land', i: j}]).flat()];
+    } else if (kind === 'name') who[i].name = value;
+    else {
+      const other = who.find((w, j) => j > i && w.scene === value); // les terrains restent tous différents
+      if (other) other.scene = who[i].scene;
+      who[i].scene = value;
+      lead = [`terrain${value}`];
+    }
+    saveWho(); build();
+    k++;
+  }
+  drawSeats(game.players.length);
+  $('ask').textContent = 'Que la partie commence\u00a0!';
+  $('replies').innerHTML = ''; $('mage-back').hidden = true;
+  closeEars(); hear();
+  await say(...lead, 'fin');
+  if (id === quest) { play('start'); leave(); }
+}
+function meet() {
+  if (mage.open) return;
+  quest++;
+  $('ask').textContent = 'Barrin vous attend';
+  $('heard').textContent = '';
+  let known = false;
+  try { known = localStorage.getItem('magic-voix') === '1'; } catch {}
+  $('replies').className = 'door';
+  $('replies').innerHTML = `<button type="button" class="go" id="mage-go">Parler au mage</button>${known ? '' : '<p>La première fois, 52 Mo sont téléchargés : préférez le Wi-Fi. Votre voix reste dans le téléphone.</p>'}`;
+  $('mage-back').hidden = true;
+  drawSeats(0);
+  mage.showModal();
+  $('mage-go').focus({preventScroll: true});
+  wake();
+}
+function leave() {
+  mage.classList.add('leave');
+  setTimeout(() => { mage.classList.remove('leave'); mage.close(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700);
+}
+mage.addEventListener('close', () => { quest++; settle = null; hush(); closeEars(); sleep(); build(); });
+mage.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.id === 'mage-go' || (e.target.id === 'spirit' && $('mage-go'))) converse();
+  else if (b?.id === 'mage-skip') leave();
+  else if (b?.id === 'mage-back') settle?.(RETRY);
+  else if (b?.dataset.answer === 'name') settle?.($('mage-name').value.trim());
+  else if (b?.dataset.answer) settle?.(+b.dataset.answer);
+});
+mage.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mage-name') { e.preventDefault(); settle?.(e.target.value.trim()); } });
+// Au clavier, le mage se tait et n'écoute plus : les deux réponses ne se mélangent pas.
+mage.addEventListener('focusin', e => { if (e.target.id === 'mage-name') hush(); });
+$('greet').checked = greet;
+$('greet').addEventListener('change', e => { greet = e.target.checked; try { localStorage.setItem('magic-pv-mage', greet ? 'on' : 'off'); } catch {} });
+$('call').addEventListener('click', () => { setup.close(); meet(); });
+
+/* Portrait animé : le mage respire, cligne des yeux et parle ; derrière lui, le feu monte et les sphères flottent. */
+const PORTRAIT = `#version 300 es
+precision highp float;
+in vec2 c; out vec4 o; // c : pixels depuis le coin haut gauche
+uniform sampler2D back, plan; uniform vec2 size; uniform float t, voice, ear, near;
+const vec2 ART = vec2(571, 460);
+float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); return mix(mix(hash(i), hash(i + vec2(1, 0)), q.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), q.x), q.y); }
+float fbm(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 3.) * .15; }
+vec3 fire(vec2 b) { vec2 q = abs(b / ART); q = 1. - abs(1. - mod(q, 2.)); return texture(back, clamp(q, .003, .997)).rgb; }
+const vec3 ORBS[6] = vec3[](vec3(180, 101, 21), vec3(122, 191, 23), vec3(97, 242, 18), vec3(128, 358, 30), vec3(490, 100, 24), vec3(523, 134, 12));
+const vec2 EYES[2] = vec2[](vec2(294.5, 77), vec2(333, 74.5));
+void main() {
+  float s = max(size.x / 330., size.y * .70 / 460.) * near;
+  vec2 q = (c - vec2(size.x * .5, size.y * .035)) / s + vec2(334, 4), sway = vec2(sin(t * .31) * 6., sin(t * .23) * 2.5);
+  // Feu : la peinture est étirée par un courant ascendant, en deux passes fondues l'une dans l'autre.
+  vec2 b = q + sway * .55, n = vec2(fbm(b * .016 + vec2(0, t * .30)), fbm(b * .016 + vec2(9, t * .26))) - .5;
+  float k = fract(t * .16), m = fract(t * .16 + .5), w = abs(2. * k - 1.);
+  vec3 a = mix(fire(b + n * 34. + vec2(0, (k - .5) * 34.)), fire(b + n * 34. + vec2(0, (m - .5) * 34.)), w);
+  float hot = smoothstep(.25, .8, a.r);
+  a *= .72 + .62 * fbm(vec2(b.x * .02, b.y * .02 + t * .7)) + hot * voice * .35;
+  for (int i = 0; i < 6; i++) { // sphères
+    vec2 lift = vec2(cos(t * .6 + float(i) * 1.7) * 3., sin(t * .9 + float(i) * 2.1) * 6.), d = b - lift - ORBS[i].xy; float r = length(d) / ORBS[i].z;
+    a = mix(a, fire(b - lift) * (1.05 + ear * .6), smoothstep(1.12, .92, r)) + vec3(.35, .6, 1) * exp(-r * r * 1.3) * (.10 + .5 * ear);
+  }
+  // Mage : respiration, léger mouvement de tête, paupières, mâchoire.
+  vec2 g = q - sway * .5; float air = sin(t * 1.15), head = smoothstep(195., 125., g.y);
+  g.y += air * 1.4 * smoothstep(130., 240., g.y); g.x -= (g.x - 345.) * .007 * air * smoothstep(150., 260., g.y);
+  float turn = head * (sin(t * .47) * .016 + sin(t * 2.3) * .012 * voice); vec2 e = g - vec2(335, 178);
+  g = vec2(335, 178) + vec2(cos(turn) * e.x - sin(turn) * e.y, sin(turn) * e.x + cos(turn) * e.y); g.y += head * voice * 1.2;
+  float blink = fract(t / 4.7 + .3 * noise(vec2(floor(t / 4.7), 3.))) * 4.7; blink = smoothstep(0., .07, blink) * smoothstep(.22, .13, blink);
+  for (int i = 0; i < 2; i++) g.y = mix(g.y, EYES[i].y + 8.5 + (g.y - EYES[i].y) * .15, blink * smoothstep(1., .72, length((g - EYES[i]) / vec2(12.5, 7.5))));
+  float inside = 0.;
+  if (g.y > 118.5) {
+    float open = voice * 5.5 * exp(-pow(abs(g.x - 318.) / 11.5, 2.4)) * smoothstep(240., 134., g.y), from = g.y - open;
+    if (from < 118.5) inside = 1.; else g.y = from;
+  }
+  vec4 f = texture(plan, clamp(g / ART, .002, .998)) * step(0., g.y) * step(g.x, ART.x + 40.);
+  if (inside > 0.) f = vec4(mix(vec3(.05, .012, .012), vec3(.22, .05, .04), smoothstep(118.5, 126., g.y)), 1);
+  f.rgb *= .92 + .22 * noise(vec2(t * 1.6, 2.)) + voice * .06;
+  for (int i = 0; i < 2; i++) { vec2 d = (g - EYES[i]) / vec2(3.4, 2.6); f.rgb += vec3(1, .62, .22) * exp(-dot(d, d)) * (.18 + .75 * ear) * (1. - blink) * f.a; }
+  vec2 d = g - vec2(372, 203); f.rgb += vec3(1, .16, .08) * exp(-dot(d, d) / 60.) * (.25 + .25 * sin(t * 1.7) + voice * .6) * f.a; // rubis
+  a = a * (1. - f.a) + f.rgb;
+  for (int i = 0; i < 2; i++) { // braises
+    float cell = i == 0 ? 74. : 46., col = floor(c.x / cell); vec2 p = vec2(c.x / cell, c.y / cell + t * (i == 0 ? .9 : .55) * (.6 + .8 * hash(col + 3.)) + hash(col) * 9.), id = floor(p);
+    p = (fract(p) - .5 - (vec2(hash(id + 5.1), hash(id + 9.3)) - .5) * .6) * cell; p.x += sin(t * 2. + hash(id) * 9.) * 4.;
+    float r = (i == 0 ? 2.1 : 1.4) * (.6 + hash(id + 2.) * .8); a += step(.45, hash(id + 1.7)) * (vec3(1, .8, .4) * smoothstep(r, r * .4, length(p)) + vec3(1, .3, .05) * exp(-dot(p, p) / (r * r * 7.)) * .5);
+  }
+  vec2 v = c / size - vec2(.5, .3); a *= 1. - .55 * smoothstep(.35, .95, length(v * vec2(1.1, .9)));
+  o = vec4(mix(a, vec3(.043, .035, .031), smoothstep(.50, .70, c.y / size.y)), 1);
+}`;
+const spirit = {gl: null, raf: 0, t: 0, last: 0};
+function wake() {
+  const el = $('spirit'), g = spirit.gl = el.getContext('webgl2', {antialias: false, powerPreference: 'low-power'});
+  if (!g || g.isContextLost()) return; // l'image fixe placée derrière reste visible
+  const id = spirit.id ??= g.createProgram(), u = {};
+  if (!g.getProgramParameter(id, g.LINK_STATUS)) {
+    for (const [type, code] of [[g.VERTEX_SHADER, '#version 300 es\nin vec2 p; out vec2 c; uniform vec2 size; void main() { c = (vec2(p.x, -p.y) * .5 + .5) * size; gl_Position = vec4(p, 0, 1); }'], [g.FRAGMENT_SHADER, PORTRAIT]]) {
+      const s = g.createShader(type); g.shaderSource(s, code); g.compileShader(s); g.attachShader(id, s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(s));
+    }
+    g.linkProgram(id); g.useProgram(id);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+    const at = g.getAttribLocation(id, 'p'); g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
+    spirit.missing = 2;
+    ['mage-fond.jpg', 'mage-plan.webp'].forEach((file, n) => {
+      const img = new Image();
+      img.onload = () => {
+        g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, g.createTexture());
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img); g.generateMipmap(g.TEXTURE_2D);
+        for (const w of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, w, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); spirit.missing--;
+      };
+      img.src = `art/${file}`;
+    });
+  }
+  for (const n of ['size', 't', 'voice', 'ear', 'near', 'back', 'plan']) u[n] = g.getUniformLocation(id, n);
+  g.uniform1i(u.back, 0); g.uniform1i(u.plan, 1);
+  const wave = new Uint8Array(1024), begin = performance.now();
+  const frame = now => {
+    spirit.raf = requestAnimationFrame(frame);
+    if (now - spirit.last < 30 || spirit.missing) return;
+    const dt = Math.min(100, now - spirit.last) / 1000; spirit.last = now;
+    if (animated) spirit.t += dt;
+    let loud = 0;
+    if (mouth.meter) { mouth.meter.getByteTimeDomainData(wave); for (const v of wave) loud += (v - 128) ** 2; loud = Math.min(1, Math.sqrt(loud / wave.length) / 34); }
+    mouth.level += (loud - mouth.level) * (loud > mouth.level ? .6 : .35);
+    const listening = ears.rec ? ears.level : 0; ears.level *= .93;
+    mage.style.setProperty('--ear', listening.toFixed(2));
+    const k = Math.min(devicePixelRatio || 1, 2), W = Math.round(el.clientWidth * k), H = Math.round(el.clientHeight * k);
+    if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
+    g.viewport(0, 0, W, H);
+    g.uniform2f(u.size, W / k, H / k); g.uniform1f(u.t, spirit.t); g.uniform1f(u.voice, animated ? mouth.level : 0); g.uniform1f(u.ear, listening);
+    g.uniform1f(u.near, 1 + .16 * Math.exp(-(now - begin) / 900)); // il s'avance à l'ouverture
+    g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+  };
+  spirit.raf = requestAnimationFrame(frame);
+}
+function sleep() { cancelAnimationFrame(spirit.raf); }
+
 /* ---------- Écran allumé (si le navigateur l'autorise) ---------- */
 let lock = null;
 async function keepAwake() {
@@ -1092,13 +1545,15 @@ build();
 playArt();
 const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data);
+// Une partie en cours depuis moins de six heures reprend directement, sans repasser par le mage.
+if (greet && (!game.log.length || winner(game) >= 0 || Date.now() - game.log.at(-1).t > 6 * 3600e3)) meet();
 }
 </script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   // Une nouvelle version vient d'être installée au lancement : on l'affiche tout de suite (la partie est enregistrée).
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000 && !document.querySelector('#mage-back:not([hidden]), #replies.count')) location.reload(); });
 }
 </script>
 </body>

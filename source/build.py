@@ -17,6 +17,8 @@ for f in FONTS.iterdir():
 for f in ROOT.glob('icon-*.png'):
     shutil.copy(f, SITE)
 shutil.copytree(ROOT / 'art', SITE / 'art', dirs_exist_ok=True)
+# voix/vosk.js et voix/fr.tar.gz (52 Mo) ne sont pas copiés ni mis en cache ici : la page les charge au premier accueil du mage.
+shutil.copytree(ROOT / 'voix', SITE / 'voix', dirs_exist_ok=True)
 
 head = '''<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,7 +41,7 @@ html = swap(html, '</body>', '''<script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   // Une nouvelle version vient d'être installée au lancement : on l'affiche tout de suite (la partie est enregistrée).
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (performance.now() < 8000 && !document.querySelector('#mage-back:not([hidden]), #replies.count')) location.reload(); });
 }
 </script>
 </body>''')
@@ -53,7 +55,7 @@ if ('serviceWorker' in navigator) {
 }, ensure_ascii=False, indent=2))
 
 # La version change avec le contenu : le téléphone recharge alors le cache.
-files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.*')] + ['manifest.webmanifest'])
+files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.*')] + [f'voix/{p.name}' for p in SITE.glob('voix/*.mp3')] + ['manifest.webmanifest'])
 version = hashlib.sha256(b''.join((SITE / f).read_bytes() for f in ['index.html'] + files)).hexdigest()[:10]
 (SITE / 'sw.js').write_text(f'''const CACHE = 'magic-pv-{version}';
 const FILES = {json.dumps(['./'] + files)};
