@@ -12,6 +12,6 @@ Le code est dans `source/index.html`. Les fichiers à la racine sont générés 
 python3 source/build.py
 ```
 
-Polices Grenze et Grenze Gotisch, sous licence SIL Open Font (textes dans `fonts/`).
+Police Philosopher, sous licence SIL Open Font (texte dans `fonts/`).
 
 Projet de fan, non affilié à Wizards of the Coast.

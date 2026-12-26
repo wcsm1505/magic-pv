@@ -8,12 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magic PV">
 <meta name="theme-color" content="#14110f">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Grenze:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#fff;--bg:#14110f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.2 Grenze,Georgia,serif;font-variant-numeric:lining-nums;overflow:hidden;
+body{margin:0;background:var(--bg);color:var(--ink);font:700 18px/1.2 Philosopher,Georgia,serif;font-variant-numeric:lining-nums;overflow:hidden;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #fff;outline-offset:-4px}
@@ -49,8 +49,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 .zone.minus{left:0}.zone.plus{right:0;justify-content:flex-end}
 .zone.down{background:#ffffff1f}
 .zone svg{width:30px;height:30px;stroke-width:3;filter:drop-shadow(0 1px 3px #000)}
-.life{position:absolute;inset:0 0 16px;display:grid;place-items:center;pointer-events:none;font-weight:800;
-  font-size:min(56cqh,36cqw);line-height:1;text-shadow:0 .03em 0 #000,0 0 .16em #000c,0 0 .4em #0009;font-variant-numeric:lining-nums tabular-nums}
+.life{position:absolute;inset:0 0 16px;display:grid;place-items:center;pointer-events:none;font-weight:700;
+  font-size:min(50cqh,36cqw);line-height:1;-webkit-text-stroke:.02em;text-shadow:0 .03em 0 #000,0 0 .16em #000c,0 0 .4em #0009;font-variant-numeric:lining-nums tabular-nums}
 .status{position:absolute;top:12px;left:16px;right:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;pointer-events:none;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000,0 0 10px #000}
 .status.up,.status.down{font-size:30px;line-height:.9}
 .status.up{color:#c9ffb4}.status.down{color:#ffc3a8}
@@ -95,7 +95,7 @@ dialog{width:min(420px,calc(100% - 32px));border:2px solid #d9a441;border-radius
 #events span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 dialog::backdrop{background:#000a}
-dialog h1{margin:0 0 16px;font:700 42px/1 'Grenze Gotisch',Grenze,serif}
+dialog h1{margin:0 0 16px;font-size:42px;line-height:1}
 fieldset{border:0;padding:0;margin:0 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 legend{padding:0 0 6px}
 fieldset label{position:relative}
@@ -155,7 +155,7 @@ const SHIELD = icon('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z');
 const D20 = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <path fill="#8e2622" d="M24 2l19 11v22L24 46 5 35V13z"/><path fill="#e8604a" d="M24 2L12 31 5 13z"/><path fill="#d14a3a" d="M24 2l19 11-7 18z"/>
   <path fill="#ff8d6b" d="M24 9L12 31h24z"/><path fill="#a8322a" d="M12 31h24L24 46z"/><path fill="#701b1a" d="M5 13l7 18-7 4zM43 13l-7 18 7 4z"/>
-  <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#2a0807">20</text></svg>`;
+  <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#2a0807">20</text></svg>`;
 
 /* ---------- Décors (400 × 280), un par joueur ---------- */
 // Hasard reproductible : un décor garde la même forme à chaque affichage.
