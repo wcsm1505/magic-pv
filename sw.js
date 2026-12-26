@@ -1,4 +1,4 @@
-const CACHE = 'magic-pv-fcbc38a5f7';
+const CACHE = 'magic-pv-77aea8b57b';
 const FILES = ["./", "art/foret-fond.jpg", "art/foret-plans.webp", "art/foret.jpg", "art/ile-fond.jpg", "art/ile-plans.webp", "art/ile.jpg", "art/marais-fond.jpg", "art/marais-plans.webp", "art/marais.jpg", "art/montagne-fond.jpg", "art/montagne-plans.webp", "art/montagne.jpg", "art/plaine-fond.jpg", "art/plaine-plans.webp", "art/plaine-sol.jpg", "art/plaine.jpg", "fonts/gupter.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   self.skipWaiting();
