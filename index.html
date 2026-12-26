@@ -286,7 +286,7 @@ const nameOf = i => who[i].name.trim() || `J${i + 1}`;
 const $ = id => document.getElementById(id);
 const table = $('table'), setup = $('setup'), form = $('setup-form');
 let game = newGame('standard', 2), past = [], open = [], recent = [], timers = [];
-let spin = 0, chosen = -1; // roulette : numéro du tirage en cours, joueur annoncé
+let spin = 0, chosen = -1, rolling = 0; // roulette : numéro du tirage en cours, joueur annoncé, instant de fin
 
 // Point de passage unique des modifications : mémorise l'état précédent.
 function update(change) {
@@ -371,7 +371,7 @@ const soundIcon = () => icon('M4 9v6h4l5 4V5L8 9z' + (sound ? 'M16.5 8.5a5 5 0 0
 
 function build() {
   timers.forEach(clearTimeout);
-  open = []; recent = []; timers = []; spin++; chosen = -1;
+  open = []; recent = []; timers = []; spin++; chosen = -1; rolling = 0;
   const commander = game.format === 'commander';
   const panels = game.players.map((_, i) => {
     const s = who[i].scene;
@@ -552,6 +552,7 @@ function drawFirst() {
   const light = k => game.players.forEach((_, i) => $(`p-${i}`).classList.toggle('lit', i === k));
   $(`p-${chosen}`)?.classList.remove('pick');
   chosen = -1;
+  rolling = begin + TAU * Math.log(2 * total); // instant du dernier saut : les décors sont figés jusque-là, pour une cadence exacte
   paint();
   const step = k => {
     if (id !== spin) return; // nouvelle partie ou nouveau tirage entre-temps
@@ -1008,7 +1009,7 @@ function planesOf(s, road, camX, half) {
 }
 function tick(now) {
   ticking = requestAnimationFrame(tick);
-  if (now - drawnAt < 30 || document.querySelector('dialog[open]')) return; // 30 images par seconde suffisent, et ménagent la batterie
+  if (now - drawnAt < 30 || now < rolling || document.querySelector('dialog[open]')) return; // 30 images par seconde suffisent, et ménagent la batterie
   const gap = now - drawnAt, dt = Math.min(gap, 100) / 1000;
   drawnAt = now;
   // Téléphone trop lent : on réduit la finesse, puis on revient aux images fixes.
