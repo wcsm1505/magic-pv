@@ -33,6 +33,7 @@ html = swap(html, '<style>\n', '<style>\n' + (FONTS / 'fonts.css').read_text() +
 # Une fois installée, la page couvre tout l'écran, barre d'état comprise.
 html = swap(html, '</style>', '@media(display-mode:standalone){html,body{height:100vh}}\n</style>')
 html = swap(html, '    <claude-share></claude-share>\n', '')
+html = swap(html, 'const PLANS = {};', 'const PLANS = ' + (ROOT / 'decoupe' / 'plans.json').read_text() + ';')
 html = re.sub(r'<meta name="claude:search"[^>]*>\n', '', html)
 html = swap(html, '</body>', '''<script>
 if ('serviceWorker' in navigator) {
@@ -52,7 +53,7 @@ if ('serviceWorker' in navigator) {
 }, ensure_ascii=False, indent=2))
 
 # La version change avec le contenu : le téléphone recharge alors le cache.
-files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.jpg')] + ['manifest.webmanifest'])
+files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.*')] + ['manifest.webmanifest'])
 version = hashlib.sha256(b''.join((SITE / f).read_bytes() for f in ['index.html'] + files)).hexdigest()[:10]
 (SITE / 'sw.js').write_text(f'''const CACHE = 'magic-pv-{version}';
 const FILES = {json.dumps(['./'] + files)};
