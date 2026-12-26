@@ -16,6 +16,7 @@ for f in FONTS.iterdir():
         shutil.copy(f, SITE / 'fonts')
 for f in ROOT.glob('icon-*.png'):
     shutil.copy(f, SITE)
+shutil.copytree(ROOT / 'art', SITE / 'art', dirs_exist_ok=True)
 
 head = '''<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,12 +47,12 @@ if ('serviceWorker' in navigator) {
 (SITE / 'manifest.webmanifest').write_text(json.dumps({
     'name': 'Compteur PV Magic', 'short_name': 'Magic PV', 'lang': 'fr',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
-    'background_color': '#14110f', 'theme_color': '#14110f',
+    'background_color': '#0b0908', 'theme_color': '#0b0908',
     'icons': [{'src': f'icon-{s}.png', 'sizes': f'{s}x{s}', 'type': 'image/png'} for s in (192, 512)],
 }, ensure_ascii=False, indent=2))
 
 # La version change avec le contenu : le téléphone recharge alors le cache.
-files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + ['manifest.webmanifest'])
+files = sorted([p.name for p in SITE.glob('icon-*.png')] + [f'fonts/{p.name}' for p in SITE.glob('fonts/*.woff2')] + [f'art/{p.name}' for p in SITE.glob('art/*.jpg')] + ['manifest.webmanifest'])
 version = hashlib.sha256(b''.join((SITE / f).read_bytes() for f in ['index.html'] + files)).hexdigest()[:10]
 (SITE / 'sw.js').write_text(f'''const CACHE = 'magic-pv-{version}';
 const FILES = {json.dumps(['./'] + files)};

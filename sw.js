@@ -1,5 +1,5 @@
-const CACHE = 'magic-pv-9a1b63ac95';
-const FILES = ["./", "fonts/philosopher.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const CACHE = 'magic-pv-80cb89d417';
+const FILES = ["./", "art/foret.jpg", "art/ile.jpg", "art/marais.jpg", "art/montagne.jpg", "art/plaine.jpg", "fonts/philosopher.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))));

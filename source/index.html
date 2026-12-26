@@ -7,15 +7,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magic PV">
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#0b0908">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&display=swap">
 <style>
-:root{color-scheme:dark;--ink:#fff;--bg:#14110f}
+:root{color-scheme:dark;--ink:#fff;--bg:#0b0908;--gold:#e3c48b;--paper:#ece2c6;--dark:#1d1610}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:700 18px/1.2 Philosopher,Georgia,serif;font-variant-numeric:lining-nums;overflow:hidden;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+dialog :focus-visible{outline-color:#a8322a!important}
 :focus-visible{outline:3px solid #fff;outline-offset:-4px}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
@@ -23,89 +24,106 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
   grid-template-rows:minmax(0,1fr) 48px minmax(0,1fr);
   padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 #bar{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr)}
-#bar button{display:grid;place-items:center;border-radius:12px}
+#bar button{display:grid;place-items:center;border-radius:12px;color:var(--gold)}
 #bar button:active{background:#ffffff22}
 #bar button:disabled{opacity:.3}
 #bar svg{width:27px;height:27px}
 #bar #draw svg{width:44px;height:44px;stroke:none}
 
 /* Le panneau est un conteneur : cqw/cqh donnent ses dimensions au contenu tourné. */
-.panel{position:relative;overflow:hidden;border-radius:20px;container-type:size;background:var(--c)}
+.panel{position:relative;overflow:hidden;border-radius:16px;container-type:size;background:var(--c)}
 .wide{grid-column:1/-1}
 .turn{position:absolute;left:50%;top:50%;width:100cqw;height:100cqh;transform:translate(-50%,-50%) rotate(var(--a));container-type:size}
 .side .turn{width:100cqh;height:100cqw}
-.scene{position:absolute;inset:0;width:100%;height:100%;stroke:none}
-.out .scene{filter:saturate(.12) brightness(.42)}
-.frame{position:absolute;inset:0;border-radius:20px;pointer-events:none;
-  box-shadow:inset 0 0 0 3px #0b0807,inset 0 0 0 5px var(--l),inset 0 0 0 6px #0b0807aa,inset 0 0 46px #000a}
-.low .frame::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 50px 4px #ff1f1fb3}
+.scene{position:absolute;inset:-1%;width:102%;height:102%;object-fit:cover;pointer-events:none}
+/* Cadre de carte : bord noir, liseré clair, bande de la couleur du terrain. */
+.frame{position:absolute;inset:0;border-radius:16px;pointer-events:none;background:var(--dim,none);
+  box-shadow:inset 0 0 0 3px #0b0908,inset 0 0 0 4.5px var(--l),inset 0 0 0 8px var(--c),inset 0 0 0 9.5px #0b0908,inset 0 0 50px 8px #000b}
+.out .frame{background:#060405bf}
+.low .frame::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 50px 4px #ff1f1fb3}
 .out .frame::after{display:none}
 .panel.lit .frame{box-shadow:inset 0 0 0 5px #ffd25a}
 .panel.lit.pick .frame{box-shadow:inset 0 0 0 9px #ffd25a,inset 0 0 60px #ffd25a}
 .panel.won .frame{box-shadow:inset 0 0 0 5px #ffd25a,inset 0 0 90px #ffc23a}
 .cracks{position:absolute;inset:0;width:100%;height:100%;stroke:#fff;stroke-width:1.6;opacity:0}
 .out .cracks{opacity:.5}
-.zone{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;padding:0 18px}
+.zone{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;padding:0 22px 12px}
 .zone.minus{left:0}.zone.plus{right:0;justify-content:flex-end}
 .zone.down{background:#ffffff1f}
 .zone svg{width:30px;height:30px;stroke-width:3;filter:drop-shadow(0 1px 3px #000)}
-.life{position:absolute;inset:0 0 16px;display:grid;place-items:center;pointer-events:none;font-weight:700;
+.life{position:absolute;inset:42px 0 54px;display:grid;place-items:center;pointer-events:none;font-weight:700;
   font-size:min(50cqh,36cqw);line-height:1;-webkit-text-stroke:.02em;text-shadow:0 .03em 0 #000,0 0 .16em #000c,0 0 .4em #0009;font-variant-numeric:lining-nums tabular-nums}
-.status{position:absolute;top:12px;left:16px;right:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;pointer-events:none;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000,0 0 10px #000}
-.status.up,.status.down{font-size:30px;line-height:.9}
-.status.up{color:#c9ffb4}.status.down{color:#ffc3a8}
-.status.first{color:#ffe08a}
-.open{position:absolute;bottom:11px;left:50%;transform:translateX(-50%);height:44px;padding:0 16px;border-radius:22px;
-  background:#0a0605b3;box-shadow:inset 0 0 0 1.5px var(--l);display:flex;align-items:center;gap:7px;font-size:19px}
-.open svg{width:18px;height:18px;fill:currentColor;stroke:none}
+/* Plaque de titre et encadré du bas, comme sur une carte. */
+.plate,.open{position:absolute;display:flex;align-items:center;color:var(--t);background:linear-gradient(var(--p1),var(--p2));
+  border-radius:12px/50%;box-shadow:inset 0 1px 0 #fff6,0 0 0 1.5px #0b0908,0 0 0 3px var(--l),0 0 0 4px #0b0908,0 3px 7px #000}
+.plate{top:15px;left:18px;right:18px;height:30px;gap:8px;padding:0 5px 0 14px;pointer-events:none}
+.status{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:19px}
+.status.up,.status.down{font-size:25px;line-height:1}
+.status.up{color:var(--up)}.status.down{color:var(--down)}
+.plate:has(.first){color:#2a1a02;background:linear-gradient(#ffeeb0,#e2ab35)}
+.pip{width:22px;height:22px;flex:none;stroke-width:1.9}
+.open{bottom:14px;left:50%;transform:translateX(-50%);height:38px;padding:0 18px;gap:7px;font-size:21px}
+.open::after{content:"";position:absolute;inset:-6px -10px}
+.open svg{width:19px;height:19px}
+.open .solid{fill:currentColor;stroke:none}
 .open svg+span+svg{margin-left:8px}
 
-.counters{position:absolute;inset:0;padding:6px 10px 10px;background:#0c0807d9;display:flex;flex-direction:column;gap:6px}
+.counters{position:absolute;inset:0;padding:8px 14px 14px;background:#0b0908cc;display:flex;flex-direction:column;gap:6px}
 .counters header{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:700;padding-left:6px}
 .counters header span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .counters header button{width:44px;height:44px;display:grid;place-items:center}
 .counters header svg{width:22px;height:22px}
 .cells{flex:1;min-height:0;grid-auto-rows:minmax(0,64px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.cell{height:100%;overflow:hidden;border-radius:12px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;background:var(--c)}
+.cell{height:100%;overflow:hidden;border-radius:12px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;background:linear-gradient(#ffffff1f,#0003),var(--c);box-shadow:inset 0 0 0 1.5px var(--l,#d9b36a88)}
 .cell button{height:100%;display:grid;place-items:center}
 .cell button:active{background:#ffffff22}
 .cell svg{width:20px;height:20px}
 .cell small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:1.1;white-space:nowrap}
 .cell b{font-size:20px;line-height:1.1}
 @container (max-height:172px){
-  .counters{gap:4px;padding:2px 8px 6px}.counters header button{height:32px}.cells{gap:4px}
+  .plate{top:13px;left:16px;right:16px;height:24px}.status{font-size:16px}.status.up,.status.down{font-size:21px}.pip{width:18px;height:18px}
+  .open{bottom:12px;height:29px;font-size:17px}.open svg{width:16px;height:16px}.life{inset:36px 0 40px;font-size:min(46cqh,36cqw)}
+  .counters{gap:4px;padding:6px 13px 11px}.counters header button{height:26px}.cells{gap:4px}
   .cell{grid-template-columns:38px minmax(0,1fr) 38px}.cell small{font-size:13px;line-height:1}.cell b{display:block;font-size:16px;line-height:.95}
 }
 [hidden]{display:none!important}
 
-dialog{width:min(420px,calc(100% - 32px));border:2px solid #d9a441;border-radius:20px;padding:22px;background:#2a2421;color:#fff}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px;margin-bottom:8px}
-.row input{height:46px;border:0;border-radius:12px;padding:0 14px;background:#ffffff1a;color:#fff;font:inherit;user-select:text;-webkit-user-select:text}
-.row input::placeholder{color:#ffffff8c}
-.row button{height:46px;border-radius:12px;background:var(--c);box-shadow:inset 0 0 0 1.5px var(--l)}
+/* Fenêtres : une carte dorée, avec plaque de titre, illustration sombre, ligne de type et parchemin. */
+dialog{width:min(430px,calc(100% - 20px));border:8px solid #0b0908;border-radius:24px;padding:12px;color:var(--dark);
+  background:linear-gradient(135deg,#e6cb82,#94702e 45%,#d3ae5c 70%,#7d5c22)}
+.title,.text,.art{box-shadow:0 0 0 1.5px #0b0908,0 0 0 3px #f3dfa6,0 0 0 4px #0b0908}
+.title{margin:4px 4px 12px;padding:9px 16px 8px;font-size:20px;line-height:1.1;border-radius:14px/50%;background:linear-gradient(#fdf6df,#dccb9b)}
+.text{margin:4px;padding:14px;background:var(--paper);border-radius:4px}
+.art{margin:4px 4px 12px;padding:10px;background:#15110e;color:#fff;border-radius:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 126px;gap:8px;margin-bottom:8px}
+.row input{height:46px;border:1.5px solid #6b5433;border-radius:10px;padding:0 12px;background:#fffaf0;color:var(--dark);font:inherit;user-select:text;-webkit-user-select:text}
+.row input::placeholder{color:#6f5d43}
+.row button{height:46px;border-radius:10px;color:var(--t);background:linear-gradient(var(--p1),var(--p2));box-shadow:inset 0 0 0 1.5px var(--l),0 0 0 1.5px #0b0908;display:flex;align-items:center;justify-content:center;gap:7px}
 .part{margin:0 0 6px}
 #legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:6px;font-size:17px;min-height:22px}
 #legend i{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--k);margin-right:6px;vertical-align:middle}
+#legend .black{height:7px;border:2px solid #d8d0e0}
 #legend b{font-variant-numeric:tabular-nums}
 #curve{width:100%;height:190px;touch-action:none;overflow:visible}
 #curve text{fill:#ffffffb3;stroke:none;font-size:13px}
-#events{list-style:none;margin:12px 0 0;padding:0;max-height:210px;overflow-y:auto;font-size:17px}
-#events li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid #ffffff1f}
-#events time{color:#ffffffa6}
+#events{list-style:none;margin:0;padding:0;max-height:200px;overflow-y:auto;font-size:17px}
+#events li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid #6b543355}
+#events time{color:#5c4b34}
 #events span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 dialog::backdrop{background:#000a}
-dialog h1{margin:0 0 16px;font-size:42px;line-height:1}
+dialog h1.title{font-size:27px}
 fieldset{border:0;padding:0;margin:0 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 legend{padding:0 0 6px}
 fieldset label{position:relative}
 fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
-fieldset span{display:grid;place-items:center;min-height:52px;border-radius:12px;background:#ffffff1a;text-align:center}
-fieldset input:checked+span{background:#fff;color:#14110f}
-fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
-.go{width:100%;height:52px;border-radius:12px;background:#b83833;font-weight:700;font-size:20px}
+fieldset span{display:grid;place-items:center;min-height:52px;border-radius:10px;background:#fffaf0;box-shadow:inset 0 0 0 1.5px #6b5433;text-align:center}
+fieldset input:checked+span{background:#2a1f14;color:#f7ecd0}
+fieldset input:focus-visible+span{outline:3px solid #a8322a;outline-offset:2px}
+.go{width:100%;height:52px;margin-top:6px;border-radius:10px;color:#fff;background:linear-gradient(#c23a2e,#8a1f1a);box-shadow:inset 0 1px 0 #fff6,0 0 0 1.5px #0b0908;font-weight:700;font-size:20px}
 .back{width:100%;height:44px;margin-top:6px}
-.help{margin:12px 0 0;font-size:16px;line-height:1.35;color:#ffffffc7}
+.help{margin:12px 0 0;font-size:16px;line-height:1.35;color:#453724}
+.credit{font-size:13px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
@@ -114,7 +132,8 @@ fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
 <div class="sr" id="say" aria-live="polite"></div>
 <dialog id="setup" aria-labelledby="setup-title">
   <form id="setup-form">
-    <h1 id="setup-title">Nouvelle partie</h1>
+    <h1 class="title" id="setup-title">Nouvelle partie</h1>
+    <div class="text">
     <fieldset><legend>Format</legend>
       <label><input type="radio" name="format" id="f-standard" value="standard"><span>Classique<br>20 PV</span></label>
       <label><input type="radio" name="format" id="f-commander" value="commander"><span>Commander<br>40 PV</span></label>
@@ -124,146 +143,61 @@ fieldset input:focus-visible+span{outline:3px solid #e0a44a;outline-offset:2px}
       <label><input type="radio" name="count" id="n-3" value="3"><span>3</span></label>
       <label><input type="radio" name="count" id="n-4" value="4"><span>4</span></label>
     </fieldset>
-    <p class="part">Noms et décors</p>
+    <p class="part">Noms et terrains</p>
     <div id="rows"></div>
     <button class="go">Commencer la partie</button>
     <button class="back" type="button" data-close>Fermer sans recommencer</button>
     <p class="help">Toucher un panneau change les PV de 1. Garder le doigt appuyé les change de 10 en 10.</p>
+    <p class="help credit">Illustrations : John Avon, © Wizards of the Coast. Compteur PV Magic est un contenu de fan non officiel, autorisé par la politique de contenu de fans de Wizards, qui ne l’a ni approuvé ni soutenu. Certains éléments utilisés sont la propriété de Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    </div>
     <claude-share></claude-share>
   </form>
 </dialog>
 <dialog id="history" aria-labelledby="history-title">
-  <h1 id="history-title">Historique</h1>
-  <p class="part" id="length"></p>
-  <div id="legend"></div>
-  <svg id="curve" role="img" aria-label="Courbe des points de vie de chaque joueur au cours de la partie"></svg>
-  <ol id="events"></ol>
-  <button class="back" data-close>Fermer</button>
+  <h1 class="title" id="history-title">Historique</h1>
+  <div class="art">
+    <div id="legend"></div>
+    <svg id="curve" role="img" aria-label="Courbe des points de vie de chaque joueur au cours de la partie"></svg>
+  </div>
+  <p class="title" id="length"></p>
+  <div class="text">
+    <ol id="events"></ol>
+    <button class="back" data-close>Fermer</button>
+  </div>
 </dialog>
 <script>
 {
 const START = {standard: 20, commander: 40};
 const POISON = 10, COMMANDER = 21, HISTORY = 200, KEY = 'magic-pv';
-// Un décor par indice : volcan, océan, forêt, marais, plaine.
-const COLORS = ['#b83833', '#2961ad', '#297a4d', '#73479e', '#8a6310'];
-const LINES = ['#d6440a', '#2474d8', '#02d60c', '#e08cf4', '#f8eba6']; // courbes, contrôlées pour les daltoniens
-const SCENE_NAMES = ['Volcan', 'Océan', 'Forêt', 'Marais', 'Plaine'];
+// Terrains : illustration et position du cadrage, couleur du cadre, liseré, plaque (dégradé, encre, gain, perte), courbe.
+const LANDS = [
+  {name: 'Montagne', art: 'montagne', y: 42, color: '#a8322a', light: '#ffab85', plate: ['#f6cdb8', '#dd9a80'], ink: '#1d0d08', up: '#0b4f16', down: '#8a0b06', line: '#d6440a'},
+  {name: 'Île', art: 'ile', y: 46, color: '#1f5fa8', light: '#a5d8f5', plate: ['#d5e8f4', '#94bddb'], ink: '#08131d', up: '#0b4f16', down: '#8a0b06', line: '#2474d8'},
+  {name: 'Forêt', art: 'foret', y: 62, color: '#2a6b3f', light: '#c5e39a', plate: ['#d6e4c9', '#9bbd8d'], ink: '#0a150b', up: '#0b4f16', down: '#8a0b06', line: '#02d60c'},
+  {name: 'Marais', art: 'marais', y: 38, color: '#26232a', light: '#aaa3b3', plate: ['#46414b', '#131115'], ink: '#f1edf5', up: '#a9f59a', down: '#ff9f8a', line: '#000', dim: '#0b081259'},
+  {name: 'Plaine', art: 'plaine', y: 34, color: '#8a6310', light: '#fff0b8', plate: ['#fffbe9', '#e8dcb0'], ink: '#1d1608', up: '#0b4f16', down: '#8a0b06', line: '#f8eba6'},
+];
+const look = ({color, light, plate, ink, up, down, dim}) => `${dim ? `--dim:${dim};` : ''}--c:${color};--l:${light};--p1:${plate[0]};--p2:${plate[1]};--t:${ink};--up:${up};--down:${down}`;
+// Pastille de chaque terrain, dessinée pour ce compteur : [fond, dessin].
+const PIPS = [
+  ['#e8694a', '<path d="M3.5 17L9.4 7l3.3 5.3 1.9-2.6L20.5 17z"/>'],
+  ['#5fa9de', '<path fill="none" stroke="#120d0a" d="M4.5 9.4c2-2.4 3.6-2.4 5 0s3.2 2.4 5 0 3.3-2.2 5-.2M4.5 14.8c2-2.4 3.6-2.4 5 0s3.2 2.4 5 0 3.3-2.2 5-.2"/>'],
+  ['#6fae5c', '<path d="M12 3.5l4.3 5.3h-2.2l3.6 4.4h-2.5l3.3 4.1H13v3h-2v-3H5.5l3.3-4.1H6.3l3.6-4.4H7.7z"/>'],
+  ['#a59dab', '<path fill-rule="evenodd" d="M12 4.3c-4.3 0-7.2 2.8-7.2 6.5 0 2.3 1.2 4 3 5.1v3.3h8.4v-3.3c1.8-1.1 3-2.8 3-5.1 0-3.7-2.9-6.5-7.2-6.5zM9 9.3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM15 9.3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 13.5l1.2 2.5h-2.4z"/>'],
+  ['#f3e3a1', `<circle cx="12" cy="12" r="3.9"/><path d="${Array.from({length: 8}, (_, k) => { const a = k * Math.PI / 4, q = (d, b) => `${(12 + d * Math.cos(a + b)).toFixed(1)} ${(12 + d * Math.sin(a + b)).toFixed(1)}`; return `M${q(5.2, -.3)}L${q(9.6, 0)}L${q(5.2, .3)}z`; }).join('')}"/>`],
+];
+const pip = s => `<svg class="pip" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" stroke="none" fill="${PIPS[s][0]}"/><g fill="#120d0a" stroke="none">${PIPS[s][1]}</g></svg>`;
 const icon = (d, box = 24) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"><path d="${d}"/></svg>`;
 const MINUS = icon('M5 12h14'), PLUS = icon('M5 12h14M12 5v14'), CLOSE = icon('M6 6l12 12M18 6L6 18');
-const DROP = icon('M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z');
-const SHIELD = icon('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z');
+const POISONED = icon('M12 2.5v19M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z');
+const SHIELD = icon('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z').replace('<svg', '<svg class="solid"');
 const D20 = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <path fill="#8e2622" d="M24 2l19 11v22L24 46 5 35V13z"/><path fill="#e8604a" d="M24 2L12 31 5 13z"/><path fill="#d14a3a" d="M24 2l19 11-7 18z"/>
   <path fill="#ff8d6b" d="M24 9L12 31h24z"/><path fill="#a8322a" d="M12 31h24L24 46z"/><path fill="#701b1a" d="M5 13l7 18-7 4zM43 13l-7 18 7 4z"/>
   <text x="24" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#2a0807">20</text></svg>`;
 
-/* ---------- Décors (400 × 280), un par joueur ---------- */
-// Hasard reproductible : un décor garde la même forme à chaque affichage.
+// Hasard reproductible : les fissures gardent la même forme à chaque affichage.
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const many = (n, f) => Array.from({length: n}, (_, k) => f(k)).join('');
-const lin = (id, ...stops) => `<linearGradient id="${id}" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-const glow = (id, c) => `<radialGradient id="${id}"><stop stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-const swell = (y, h, w, shift, fill, foam) => {
-  let d = `M${-w - shift} ${y}`;
-  for (let x = -w - shift; x < 400; x += w) d += `q${w * .3} ${-h * .1} ${w * .55} ${-h}q${w * .08} ${h * .9} ${w * .45} ${h}`;
-  return `<path fill="${fill}" d="${d}V280H${-w - shift}z"/><path fill="none" stroke="${foam}" stroke-width="2.5" d="${d}"/>`;
-};
-
-function volcano() {
-  const r = seeded(11);
-  return `<defs>${lin('v1', [0, '#23070f'], [.5, '#9c2418'], [1, '#ff9a3c'])}${glow('v2', '#ffb84d')}${lin('v3', [0, '#6b1d18'], [1, '#2a0b10'])}</defs>
-  <path fill="url(#v1)" d="M0 0h400v280H0z"/><circle cx="201" cy="50" r="150" fill="url(#v2)" opacity=".75"/>
-  <g fill="#3a0f18">${many(9, k => `<circle cx="${205 + k * 17 + r() * 10}" cy="${36 - k * 5 + r() * 9}" r="${13 + k * 3.4}"/>`)}</g>
-  <g fill="#6d1f1f">${many(8, k => `<circle cx="${200 + k * 17 + r() * 8}" cy="${31 - k * 5 + r() * 8}" r="${8 + k * 2.6}"/>`)}</g>
-  <path fill="#8a2a1c" d="M0 196l34-34 22 14 34-44 30 38 26-14 44 60 60-10 40-52 28 26 34-46 26 40 22-14v120H0z"/>
-  <path fill="url(#v3)" d="M48 280C120 214 158 126 176 50q25 9 50 0c18 76 58 164 128 230z"/>
-  <path fill="#1c070c" opacity=".6" d="M208 54q10-1 18-4c18 76 58 164 128 230H262C236 200 214 130 208 54z"/>
-  <ellipse cx="201" cy="51" rx="25" ry="6" fill="#ffe28a"/>
-  <g fill="none" stroke-linecap="round"><g stroke="#ff5a1c" stroke-width="10"><path d="M188 54c-6 44 14 66-4 108s-40 62-52 120"/><path d="M214 54c6 50-4 78 22 122s44 66 48 106"/><path d="M184 162c16 30 24 60 18 120"/></g>
-  <g stroke="#ffd86b" stroke-width="3.5"><path d="M188 54c-6 44 14 66-4 108s-40 62-52 120"/><path d="M214 54c6 50-4 78 22 122s44 66 48 106"/><path d="M184 162c16 30 24 60 18 120"/></g></g>
-  <path fill="#ff6a22" d="M0 262q60-14 120-4t120-2 160 2v22H0z"/><path fill="#ffc452" d="M60 270q70-10 130-2t130-2v8H60z"/>
-  <path fill="#12050a" d="M0 280V170l18 14 14-30 24 48 18-10 22 50 26 38zM400 280V158l-16 26-20-22-16 48-24-6-14 44-30 32z"/>
-  <path fill="none" stroke="#ff8a3a" stroke-width="2" d="M32 154l24 48 18-10 22 50 26 38M364 162l-16 48-24-6-14 44-30 32"/>`;
-}
-function ocean() {
-  const crest = [[8,84,15],[28,64,16],[50,48,17],[74,37,17],[98,33,16],[121,37,15],[140,48,14],[153,63,12],[158,80,10],[154,94,8],[146,103,6]];
-  return `<defs>${lin('o1', [0, '#061634'], [.45, '#1a5590'], [.8, '#8ed3df'])}${lin('o2', [0, '#46b1d6'], [.45, '#1c6ea9'], [1, '#08264f'])}${glow('o3', '#fff3c4')}</defs>
-  <path fill="url(#o1)" d="M0 0h400v280H0z"/><circle cx="300" cy="66" r="90" fill="url(#o3)" opacity=".7"/><circle cx="300" cy="66" r="25" fill="#fff6d6"/>
-  <g fill="#0b2c57" opacity=".7"><path d="M170 34q20-16 44-4 14-14 36-2 24-4 34 12H160z"/><path d="M320 112q14-12 30-3 16-10 28 2 18-2 22 10h-92z"/></g>
-  ${swell(178, 10, 60, 10, '#2f86b8', '#a9e3ea')}
-  <g transform="translate(290 176) rotate(-7) scale(.84)"><path fill="#3a1d17" d="M-38 0h78l-12 22h-52z"/><path fill="#6e3a26" d="M-38 0h78l-3 6h-72z"/><path stroke="#24110e" stroke-width="3" d="M-12 0v-62M16 0v-50"/>
-    <path fill="#f6ead0" d="M-14-58q-24 16-20 48h20zM14-46q-18 12-15 36h15z"/><path fill="#d8c39c" d="M-9-58q26 18 20 48h-20zM19-46q22 14 17 36H19z"/><path fill="#d8402f" d="M-12-62l16-6-16-5z"/></g>
-  <path fill="url(#o2)" d="M0 280V88C26 48 74 26 112 34c40 8 56 46 36 68 4-22-22-30-38-12-26 30 4 88 74 104 70 18 140-4 216 14v72z"/>
-  <g fill="none" stroke="#8edcea" stroke-width="3" opacity=".6"><path d="M14 112c18-32 50-54 86-52M10 150c10-32 32-60 66-68M22 196c-2-40 14-76 42-92M58 226c-16-36-12-74 8-100M104 236c-26-24-36-58-28-90"/></g>
-  <g fill="#bfeaf2">${crest.map(([x, y, s]) => `<circle cx="${x + 2}" cy="${y + 4}" r="${s}"/>`).join('')}</g>
-  <g fill="#fff">${crest.map(([x, y, s]) => `<circle cx="${x}" cy="${y - 2}" r="${s * .82}"/>`).join('')}<circle cx="176" cy="60" r="3.5"/><circle cx="186" cy="78" r="2.5"/><circle cx="170" cy="112" r="3"/><circle cx="150" cy="24" r="3"/><circle cx="60" cy="18" r="3"/></g>
-  ${swell(232, 20, 96, 30, '#125089', '#d5f3f7')}${swell(262, 18, 120, 70, '#082a57', '#7cc4dc')}`;
-}
-function forest() {
-  const r = seeded(5);
-  const trunk = (x, w, c) => `<path fill="${c}" d="M${x - w} 280q${w * .7} -40 ${w * .6} -120T${x - w * .3} -5h${w * .7}q${-w * .1} 90 ${w * .1} 170t${w * .8} 115z"/>`;
-  const fern = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"><path d="M0 0Q-6-34-34-46M0 0Q-2-44-10-62M0 0Q6-36 32-50M0 0Q-14-20-44-20M0 0Q14-22 44-24"/></g>`;
-  const leaves = (y, spread, size, c, n) => `<g fill="${c}">${many(n, k => `<circle cx="${k * 400 / (n - 1)}" cy="${y + r() * spread}" r="${size + r() * 14}"/>`)}</g>`;
-  const shroom = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#f3e6c8" d="M-5 0q3-14 0-22H6q-2 10 1 22z"/><path fill="#d8402f" d="M-20-20q2-22 20-22t21 22q-20 6-41 0z"/><g fill="#fff"><circle cx="-7" cy="-29" r="3"/><circle cx="5" cy="-34" r="3.4"/><circle cx="12" cy="-25" r="2.4"/></g></g>`;
-  return `<defs>${lin('f1', [0, '#1c6a45'], [.6, '#5fa650'], [1, '#1d5b3a'])}${glow('f2', '#f2f59a')}${lin('f3', [0, '#07211a'], [1, '#123c28'])}</defs>
-  <path fill="url(#f1)" d="M0 0h400v280H0z"/><circle cx="215" cy="110" r="170" fill="url(#f2)" opacity=".8"/>
-  ${[86, 138, 176, 250, 292, 330].map((x, k) => trunk(x, 9 + k % 3 * 3, '#4f9a56')).join('')}
-  <g fill="#fdffc8" opacity=".26"><path d="M250-10h34L150 280H70zM310-10h22L262 280h-52zM205-10h16L60 280H20z"/></g>
-  ${[112, 268, 312].map(x => trunk(x, 17, '#26704a')).join('')}
-  <path fill="#1f6a41" d="M0 226q70-24 150-8t130-8 120 6v64H0z"/>
-  ${leaves(4, 18, 20, '#1d6140', 15)}
-  ${trunk(40, 40, 'url(#f3)')}${trunk(366, 44, 'url(#f3)')}
-  <g fill="none" stroke="#6fbd62" stroke-width="2.5" opacity=".8"><path d="M58-5q-4 90 4 170t30 115M344-5q4 60-2 130t-28 155"/></g>
-  <path fill="none" stroke="#0b2a1f" stroke-width="13" stroke-linecap="round" d="M52 92q34-6 52-40M352 104q-34-10-46-48"/>
-  ${leaves(-6, 16, 22, '#0b2f22', 14)}
-  <path fill="#0c3424" d="M0 256q90-20 190-4t210-6v34H0z"/>
-  ${fern(120, 268, .9, '#2f8a4c')}${fern(286, 270, 1, '#2f8a4c')}${fern(70, 282, 1.1, '#174f34')}${fern(338, 284, 1.2, '#174f34')}
-  ${shroom(152, 270, .9)}${shroom(176, 276, .6)}${shroom(254, 274, .75)}`;
-}
-function swamp() {
-  const r = seeded(31);
-  // Mousse qui pend des branches.
-  const moss = (x0, x1, y, h, c, n) => `<path fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" d="${many(n, k => `M${(x0 + (x1 - x0) * k / (n - 1)).toFixed(1)} ${(y + r() * 8).toFixed(1)}q${(r() * 6 - 3).toFixed(1)} ${(h * .4).toFixed(1)} 0 ${(h * (.35 + r() * .8)).toFixed(1)}`)}"/>`;
-  const far = (x, w, c) => `<path fill="${c}" d="M${x - w * 2} 196q${w * 1.4} -14 ${w * 1.5} -60T${x - w * .4} -5h${w}q${-w * .2} 80 ${w * .1} 140t${w * 1.7} 61z"/>`;
-  const wisp = (x, y, s) => `<circle cx="${x}" cy="${y}" r="${22 * s}" fill="url(#c3)"/><circle cx="${x}" cy="${y}" r="${5 * s}" fill="#f4ffd0"/>`;
-  const lily = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="22" ry="6" fill="#0b0a18"/><path fill="#5f8a4a" d="M0 0L21-3A22 6.5 0 1 1 12-6z"/></g>`;
-  const reed = (x, h, a) => `<g transform="translate(${x} 284) rotate(${a})"><path stroke="#0d0a1a" stroke-width="3" d="M0 0v-${h}"/><rect x="-4.5" y="-${h}" width="9" height="26" rx="4.5" fill="#6b4128"/><path fill="#0d0a1a" d="M-3 0q-4-${h * .4} -20-${h * .7} 22 ${h * .2} 26 ${h * .7}z"/></g>`;
-  return `<defs>${lin('c1', [0, '#1b1236'], [.4, '#59407f'], [.7, '#b795b5'])}${lin('c2', [0, '#7d6791'], [.3, '#3d315c'], [1, '#120e22'])}${glow('c3', '#b8ff6a')}${glow('c4', '#f6e3f5')}</defs>
-  <path fill="url(#c1)" d="M0 0h400v280H0z"/><circle cx="262" cy="72" r="110" fill="url(#c4)" opacity=".7"/><circle cx="262" cy="72" r="27" fill="#fbeef6"/>
-  ${[128, 176, 226, 296, 330].map((x, k) => far(x, 6 + k % 2 * 3, '#80659a')).join('')}
-  <path fill="#80659a" d="M90 186q60-16 130-6t130-4v24H90z"/>
-  ${[106, 306].map(x => far(x, 12, '#4e3a70')).join('')}
-  <path fill="url(#c2)" d="M0 190q100-8 200-2t200-2v94H0z"/>
-  <g fill="#c9b2d2" opacity=".5"><ellipse cx="262" cy="200" rx="34" ry="3"/><ellipse cx="256" cy="211" rx="24" ry="2.5"/><ellipse cx="266" cy="222" rx="30" ry="2.5"/><ellipse cx="258" cy="234" rx="16" ry="2"/></g>
-  <g fill="#eadcec" opacity=".3"><ellipse cx="200" cy="184" rx="170" ry="10"/><ellipse cx="90" cy="200" rx="110" ry="7"/><ellipse cx="330" cy="206" rx="100" ry="6"/></g>
-  <path fill="#1a1230" d="M50 206C62 156 44 106 58-6h36C84 104 98 156 94 204c12 16 32 26 46 58l-14 2c-12-20-26-32-38-34 4 16 8 28 6 42H80c0-16-4-28-10-38-14 6-24 20-32 38H22c6-28 16-48 28-66z"/>
-  <path fill="#3a2a5c" d="M58-6h12C58 104 74 156 62 208c-10 16-20 34-26 64H22c6-28 16-48 28-66C62 156 44 106 58-6z"/>
-  <path fill="#1a1230" d="M392 210c-14-44 4-92-10-216h26v290h-26c-2-20-10-34-18-40-10 8-16 20-18 36h-12c2-34 24-52 58-70z"/>
-  <g fill="none" stroke="#1a1230" stroke-linecap="round"><path stroke-width="12" d="M82 74q36-4 58-40M388 88q-34-10-50-46"/><path stroke-width="6" d="M116 60q22 4 38-8M352 64q-20 2-34-10M60 110q-26-6-44-34"/></g>
-  <g fill="#120c24">${many(13, k => `<circle cx="${k * 34 - 4}" cy="${(-8 + r() * 14).toFixed(1)}" r="${(20 + r() * 10).toFixed(1)}"/>`)}</g>
-  ${moss(4, 160, 12, 52, '#2c2148', 20)}${moss(306, 398, 12, 58, '#2c2148', 13)}${moss(112, 150, 54, 34, '#2c2148', 6)}${moss(322, 352, 58, 34, '#2c2148', 5)}
-  ${wisp(172, 150, 1)}${wisp(332, 142, .8)}${wisp(118, 128, .6)}${wisp(232, 172, .55)}
-  <g transform="translate(300 236)"><path fill="#0b0a18" d="M-46 6q4-10 20-10 2-9 11-9t10 8q14 0 18 3 4-10 13-8 8 1 8 8 14 2 18 8z"/><path fill="#e7ff5c" d="M-23-4q7-8 14 0-7 5-14 0zM15-4q7-8 14 0-7 5-14 0z"/><path fill="#0b0a18" d="M-17-7h2.4v7H-17zM21-7h2.4v7H21z"/><ellipse cy="11" rx="60" ry="2.5" fill="#a48fb6" opacity=".5"/></g>
-  ${lily(168, 224, .8)}${lily(206, 246, 1)}${lily(140, 252, 1.1)}${lily(250, 262, .9)}
-  <path fill="#0d0a1a" d="M0 280v-12q60-12 110 2t120 2 90-2 80-6v16z"/>
-  ${reed(14, 92, -5)}${reed(34, 70, 6)}${reed(364, 78, -6)}${reed(384, 100, 4)}`;
-}
-function plain() {
-  const r = seeded(41);
-  const cloud = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path fill="#d9c7b4" d="M-52 8q4-20 24-16 8-24 32-18 24-10 32 14 20-2 22 20z"/><path fill="#fff" d="M-52 4q4-20 24-16 8-24 32-18 24-10 32 14 20-2 22 20z"/></g>`;
-  const wheat = (y, h, c, n) => `<g fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"><path d="${many(n, k => { const x = k * 400 / n + r() * 8, b = 6 + r() * 8, u = h * (.7 + r() * .5); return `M${x.toFixed(1)} ${y}q0 ${(-u * .6).toFixed(1)} ${b.toFixed(1)} ${(-u).toFixed(1)}m-5 9l5-9 4 9m-11 0l5-8 5 8`; })}"/></g>`;
-  return `<defs>${lin('p1', [0, '#2a62a8'], [.55, '#7fb2d6'], [.8, '#ffd98c'])}${glow('p2', '#fff2b8')}</defs>
-  <path fill="url(#p1)" d="M0 0h400v280H0z"/><circle cx="92" cy="74" r="130" fill="url(#p2)"/><circle cx="92" cy="74" r="30" fill="#fff8dc"/>
-  ${cloud(196, 44, .9)}${cloud(350, 34, .7)}${cloud(20, 130, .6)}
-  <path fill="#6f9bb0" d="M0 176l50-26 40 18 60-40 56 36 50-22 60 30 84-26v80H0z"/>
-  <path fill="#c99a34" d="M0 196q90-34 190-8t210-14v110H0z"/><path fill="#a87820" d="M0 218q120-30 220-4t180-12v82H0z"/>
-  <path fill="#e8c25c" d="M196 280q-6-40 30-64t34-34l8 2q-2 18-26 40t-14 56z"/>
-  <g transform="translate(322 128)"><path fill="#efe3cc" d="M-18 66l6-62h24l6 62z"/><path fill="#c4ae8c" d="M2 66V4h10l6 62z"/><path fill="#8c3a22" d="M-17 6Q0-22 17 6z"/><path fill="#4a2a18" d="M-6 66V46q6-8 12 0v20z"/>
-    <g transform="rotate(18)"><path stroke="#5a3820" stroke-width="3" d="M0 0v-52M0 0v52M0 0h52M0 0h-52"/><path fill="#fff6e2" d="M2-14h12v-38H2zM-2 14h-12v38H-2zM14 2v12h38V2zM-14-2v-12h-38v12z"/></g><circle r="4.5" fill="#5a3820"/></g>
-  ${wheat(262, 38, '#d9a93c', 46)}<path fill="#7d5613" d="M0 258q100-12 200-2t200-4v30H0z"/>${wheat(284, 44, '#ffd873', 38)}`;
-}
-const SCENES = [volcano, ocean, forest, swamp, plain];
-const LIGHT = ['#ffb05a', '#8fe0f0', '#d9f07a', '#d8aaff', '#ffeeb0'];
 // Fissures affichées sur le panneau d'un joueur éliminé.
 const CRACKS = (() => {
   const r = seeded(71), rays = [];
@@ -322,11 +256,11 @@ function record(a, b) {
 /* ---------- État ---------- */
 let sound = true;
 try { sound = localStorage.getItem('magic-pv-son') !== 'off'; } catch {}
-// Noms et décors : conservés d'une partie à l'autre.
+// Noms et terrains : conservés d'une partie à l'autre.
 let who = [0, 1, 2, 3].map(scene => ({name: '', scene}));
 try {
   const saved = JSON.parse(localStorage.getItem('magic-pv-joueurs'));
-  if (saved?.length === 4 && new Set(saved.map(w => w.scene)).size === 4 && saved.every(w => typeof w.name === 'string' && w.scene in SCENES)) who = saved;
+  if (saved?.length === 4 && new Set(saved.map(w => w.scene)).size === 4 && saved.every(w => typeof w.name === 'string' && w.scene in LANDS)) who = saved;
 } catch {}
 const nameOf = i => who[i].name.trim() || `J${i + 1}`;
 const $ = id => document.getElementById(id);
@@ -407,7 +341,7 @@ function changeCounter(i, from, n) {
 }
 
 /* ---------- Affichage ---------- */
-const cell = (i, from, name, color) => `<div class="cell" style="--c:${color}">
+const cell = (i, from, name, land) => `<div class="cell" style="${land ? `--c:${land.color};--l:${land.light}` : '--c:#4d3f2c;--l:#d9b36a'}">
   <button data-i="${i}" data-from="${from}" data-n="-1" aria-label="Diminuer ${name}">${MINUS}</button>
   <div><small${from in STEP ? '' : ` data-name="${from}"`}>${name}</small><b id="c-${i}-${from}"></b></div>
   <button data-i="${i}" data-from="${from}" data-n="1" aria-label="Augmenter ${name}">${PLUS}</button></div>`;
@@ -421,22 +355,22 @@ function build() {
   const panels = game.players.map((_, i) => {
     const s = who[i].scene;
     const [angle, wide] = LAYOUT[game.players.length][i];
-    const cells = game.players.map((_, j) => commander && j !== i ? cell(i, j, `commandant J${j + 1}`, COLORS[who[j].scene]) : '').join('') +
-      (commander ? cell(i, 'tax', 'Taxe', '#4d423b') : '') + cell(i, 'energy', 'Énergie', '#4d423b');
-    return `<section class="panel ${wide ? 'wide' : 'side'}" id="p-${i}" style="--c:${COLORS[s]};--l:${LIGHT[s]};--a:${angle}deg" aria-label="Joueur ${i + 1}">
+    const cells = game.players.map((_, j) => commander && j !== i ? cell(i, j, `commandant J${j + 1}`, LANDS[who[j].scene]) : '').join('') +
+      (commander ? cell(i, 'tax', 'Taxe', null) : '') + cell(i, 'energy', 'Énergie', null);
+    return `<section class="panel ${wide ? 'wide' : 'side'}" id="p-${i}" style="${look(LANDS[s])};--a:${angle}deg" aria-label="Joueur ${i + 1}">
       <div class="turn">
-        <svg class="scene" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[s]()}</svg>
-        ${CRACKS}<div class="frame"></div>
+        <img class="scene" src="art/${LANDS[s].art}.jpg" alt="" draggable="false" style="object-position:50% ${LANDS[s].y}%">
+        <div class="frame"></div>${CRACKS}
         <div id="main-${i}">
           <button class="zone minus" data-i="${i}" data-life="-1" aria-label="Retirer un PV au joueur ${i + 1}">${MINUS}</button>
           <button class="zone plus" data-i="${i}" data-life="1" aria-label="Ajouter un PV au joueur ${i + 1}">${PLUS}</button>
           <div class="life" id="life-${i}"></div>
-          <div class="status" id="status-${i}"></div>
-          <button class="open" data-toggle="${i}" aria-label="Marqueurs du joueur ${i + 1}">${DROP}<span id="poison-${i}"></span>${commander ? `${SHIELD}<span id="cmd-${i}"></span>` : ''}<span id="energy-${i}"></span></button>
+          <div class="plate"><span class="status" id="status-${i}"></span>${pip(s)}</div>
+          <button class="open" data-toggle="${i}" aria-label="Marqueurs du joueur ${i + 1}">${POISONED}<span id="poison-${i}"></span>${commander ? `${SHIELD}<span id="cmd-${i}"></span>` : ''}<span id="energy-${i}"></span></button>
         </div>
         <div class="counters" id="counters-${i}">
           <header><span id="mini-${i}"></span><button data-toggle="${i}" aria-label="Fermer les marqueurs">${CLOSE}</button></header>
-          <div class="cells">${cell(i, 'poison', 'Poison', '#4d423b')}${cells}</div>
+          <div class="cells">${cell(i, 'poison', 'Poison', null)}${cells}</div>
         </div>
       </div></section>`;
   });
@@ -464,7 +398,7 @@ function paint() {
     $(`p-${i}`).classList.toggle('won', won);
     $(`status-${i}`).textContent = delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) :
       out ? (name && `${name} · `) + out : won ? (name ? `${name} gagne !` : 'Victoire !') :
-      begins ? (name ? `${name} commence` : 'Commence la partie') : name;
+      begins ? (name ? `${name} commence` : 'Commence la partie') : name || `Joueur ${i + 1}`;
     $(`status-${i}`).className = 'status ' + (delta ? (delta > 0 ? 'up' : 'down') : won || (begins && !out) ? 'first' : '');
     $(`energy-${i}`).textContent = p.energy ? `É ${p.energy}` : '';
     $(`c-${i}-energy`).textContent = p.energy;
@@ -646,7 +580,8 @@ function showHistory() {
   const at = (i, t) => lines[i].findLast(p => p[0] <= t)?.[1] ?? base[i];
   const legend = t => $('legend').replaceChildren(...lines.map((_, i) => {
     const s = node('span', {});
-    s.append(node('i', {style: `--k:${LINES[who[i].scene]}`}), `${nameOf(i)} `, node('b', {}, at(i, t)));
+    const {line} = LANDS[who[i].scene];
+    s.append(node('i', {style: `--k:${line}`, class: line === '#000' ? 'black' : ''}), `${nameOf(i)} `, node('b', {}, at(i, t)));
     return s;
   }));
   legend(end);
@@ -661,8 +596,11 @@ function showHistory() {
     node('text', {x: L - 7, y: y(v) + 4, 'text-anchor': 'end'}, v));
   const clock = ms => span < 120000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`;
   for (const [k, anchor] of [[0, 'start'], [.5, 'middle'], [1, 'end']]) svg.append(node('text', {x: x(t0 + span * k), y: h - 3, 'text-anchor': anchor}, clock(span * k)));
-  lines.forEach((p, i) => svg.append(node('path', {fill: 'none', stroke: LINES[who[i].scene], 'stroke-width': 2.5,
-    d: p.map(([t, v], k) => k ? `H${x(t)}V${y(v)}` : `M${x(t)} ${y(v)}`).join('') + `H${x(end)}`})));
+  lines.forEach((p, i) => {
+    const d = p.map(([t, v], k) => k ? `H${x(t)}V${y(v)}` : `M${x(t)} ${y(v)}`).join('') + `H${x(end)}`, line = LANDS[who[i].scene].line;
+    if (line === '#000') svg.append(node('path', {fill: 'none', stroke: '#d8d0e0', 'stroke-width': 6, d})); // la courbe noire a un contour clair
+    svg.append(node('path', {fill: 'none', stroke: line, 'stroke-width': 2.5, d}));
+  });
   const cursor = node('line', {y1: T, y2: h - B, stroke: '#fff', 'stroke-width': 1, visibility: 'hidden'});
   svg.append(cursor);
   // Glisser le doigt sur la courbe affiche les PV de chacun à cet instant.
@@ -681,9 +619,9 @@ function paintRows() {
     const row = $(`name-${i}`).parentNode, b = $(`scene-${i}`);
     row.hidden = i >= +form.elements.count.value;
     if ($(`name-${i}`).value !== w.name) $(`name-${i}`).value = w.name;
-    b.textContent = SCENE_NAMES[w.scene];
-    b.setAttribute('aria-label', `Décor du joueur ${i + 1} : ${SCENE_NAMES[w.scene]}. Toucher pour changer`);
-    b.style.cssText = `--c:${COLORS[w.scene]};--l:${LIGHT[w.scene]}`;
+    b.innerHTML = pip(w.scene) + LANDS[w.scene].name;
+    b.setAttribute('aria-label', `Terrain du joueur ${i + 1} : ${LANDS[w.scene].name}. Toucher pour changer`);
+    b.style.cssText = look(LANDS[w.scene]);
   });
 }
 const saveWho = () => { try { localStorage.setItem('magic-pv-joueurs', JSON.stringify(who)); } catch {} };
@@ -692,8 +630,8 @@ who.forEach((_, i) => {
   // Entrée valide le nom, sans lancer une nouvelle partie.
   $(`name-${i}`).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   $(`scene-${i}`).addEventListener('click', () => {
-    const next = (who[i].scene + 1) % SCENES.length, other = who.find(w => w.scene === next);
-    if (other) other.scene = who[i].scene; // décor déjà pris : échange
+    const next = (who[i].scene + 1) % LANDS.length, other = who.find(w => w.scene === next);
+    if (other) other.scene = who[i].scene; // terrain déjà pris : échange
     who[i].scene = next;
     play('tick'); saveWho(); paintRows(); build();
   });
